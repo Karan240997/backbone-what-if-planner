@@ -1,11 +1,13 @@
 """Reproducible link and application telemetry for the planner demo."""
 
 from datetime import UTC, datetime, timedelta
+from itertools import zip_longest
 from math import cos, pi
 from random import Random
 from statistics import median
 from typing import TypedDict
 
+from gen.demo import demo_topology
 from planner.data.counters import CounterPoll, clean_counters
 
 from .detector import DetectionScore, Event, detect_hot, detect_seasonal, score_events
@@ -62,10 +64,6 @@ REGIONS = ("US", "EU", "APAC")
 PROFILE_NAMES = ("Evening peak", "Business hours", "Overnight")
 PATTERN_HOURS = (20, 11, 3)
 INTERVAL = timedelta(minutes=5)
-US_CITY_PAIRS = ("SJC to LAX", "SJC to SEA", "LAX to DFW", "IAD to JFK")
-EU_CITY_PAIRS = ("LHR to AMS", "AMS to FRA", "FRA to CDG", "LHR to DUB")
-APAC_CITY_PAIRS = ("SIN to NRT", "NRT to ICN", "SIN to HKG", "SYD to SIN")
-CITY_PAIRS = (US_CITY_PAIRS, EU_CITY_PAIRS, APAC_CITY_PAIRS)
 # Include a weak incident and a benign shift to exercise misses and false alarms in the scoring.
 EXAMPLE_EVENTS = (
     (0, 1 / 5, 0.25, "Rerouted traffic"),
@@ -93,8 +91,7 @@ def _counter_quality(start: datetime) -> dict[str, int]:
     return {"valid_rates": len(result.rates), **result.quality}
 
 
-def _reference(row: int, timestamp: datetime) -> float:
-    region = row % len(REGIONS)
+def _reference(row: int, region: int, timestamp: datetime) -> float:
     cluster = row // len(REGIONS) % len(PROFILE_NAMES)
     hour = timestamp.hour + timestamp.minute / 60 + (-8, 1, 9)[region]
     amplitude = 0.11 + row % 5 * 0.012
@@ -102,7 +99,7 @@ def _reference(row: int, timestamp: datetime) -> float:
 
 
 def demo_telemetry(rows: int = 100, periods: int = 48) -> Telemetry:
-    """Generate regular synthetic utilization fractions and evaluate one detector."""
+    """Generate up to one seeded interface profile per baseline link, limited by rows."""
     if not 1 <= rows <= 1000 or not 8 <= periods <= 288:
         raise ValueError("Telemetry supports 1 to 1,000 rows and 8 to 288 periods")
     start = datetime(2026, 12, 3, 15, tzinfo=UTC)
@@ -115,13 +112,20 @@ def demo_telemetry(rows: int = 100, periods: int = 48) -> Telemetry:
     events = {row: (offset, delta, label) for row, offset, delta, label in EXAMPLE_EVENTS}
     applications: list[ApplicationSeries] = []
 
-    for row in range(rows):
+    topology = demo_topology()
+    site_regions = {site.id: site.region for site in topology.sites}
+    by_region = [
+        [link for link in topology.links if site_regions[link.source] == region] for region in REGIONS
+    ]
+    # Interleave source regions, so a small row limit still exercises multiple load profiles.
+    inventory = [link for group in zip_longest(*by_region) for link in group if link is not None]
+    for row, link in enumerate(inventory[:rows]):
         rng = Random(f"telemetry-v1:{row}")
-        region = row % len(REGIONS)
+        region = REGIONS.index(site_regions[link.source])
         cluster = row // len(REGIONS) % len(PROFILE_NAMES)
-        series_id = f"{REGIONS[region].lower()}-interface-{row + 1:03d}"
-        label = f"{CITY_PAIRS[region][row // len(REGIONS) % 4]} · {row + 1:03d}"
-        reference = [_reference(row, timestamp) for timestamp in times]
+        series_id = link.id
+        label = f"{link.source} → {link.target}"
+        reference = [_reference(row, region, timestamp) for timestamp in times]
         reference_days = [[level + rng.gauss(0, 0.010) for level in reference] for _ in range(7)]
         observed = [level + rng.gauss(0, 0.013) for level in reference]
         if row in events:
@@ -189,7 +193,7 @@ def demo_telemetry(rows: int = 100, periods: int = 48) -> Telemetry:
             }
         )
     return {
-        "source": "synthetic-interface-telemetry-v1",
+        "source": "baseline-interface-profiles-v2",
         "timestamps": timestamps,
         "series": sorted(result, key=lambda item: item["cluster"]),
         "alerts": alerts,

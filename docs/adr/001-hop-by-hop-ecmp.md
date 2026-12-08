@@ -6,7 +6,7 @@ Compute a shortest-path DAG per destination and routing policy on the surviving 
 
 ## Reasoning
 
-Consider five sites, S, A, B, C, and T. Both S→A and S→B are eligible first hops, so each carries half of the demand. A has two eligible next hops, directly to T or via C. B has one next hop, to T. The three complete paths therefore carry 25%, 25%, and 50%.
+Consider five sites, S, A, B, C, and T. Both S→A and S→B are eligible first hops, so each carries half of the demand. A sends its share directly to T. B divides its share between T and C, and C forwards to T. For 120 Gbps offered at S, S→A→T carries 60 Gbps, S→B→T carries 30 Gbps and S→B→C→T carries 30 Gbps. [Five-node split](../routing-and-sizing.md#five-node-split)
 
 Positive route costs make the remaining distance strictly decrease at each hop. That lets the simulator distribute in one pass over the DAG. Reusing the same fractions for new demand values saves route computation until the topology, failure, or policy changes.
 

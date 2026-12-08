@@ -106,7 +106,7 @@ def demo_topology() -> Topology:
 
 
 def demo_demands(topology: Topology | None = None) -> tuple[Demand, ...]:
-    """Return directed service flows in Gbps at a single synthetic planning timestamp."""
+    """Return directed service flows in Gbps at the shared starting timestamp in the Pacific study."""
     ids = {site.id for site in _SITES} if topology is None else {site.id for site in topology.sites}
     pairs = (
         ("SEA", "NRT", 96.0),

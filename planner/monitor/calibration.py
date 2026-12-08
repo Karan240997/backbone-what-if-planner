@@ -1,4 +1,4 @@
-"""Replay a synthetic holdout hour before and after routing calibration."""
+"""Illustrate routing calibration with specified flow counts and four fixed link rates."""
 
 from statistics import median
 from typing import TypedDict
@@ -39,7 +39,7 @@ def _relative_error(modeled: float, measured: float) -> float:
 
 
 def demo_calibration() -> Calibration:
-    """Fit a split from sampled flows and score it using a separate counter hour."""
+    """Apply the declared flow-count split and score it against the example reference rates."""
     topology = Topology(
         tuple(Site(name, name, "APAC") for name in ("SIN", "NRT", "ICN", "HKG")),
         (

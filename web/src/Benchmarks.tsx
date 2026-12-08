@@ -16,11 +16,15 @@ interface BenchmarkRun {
   failure_sweep_speedup: number;
 }
 
-interface BenchmarkReport {
+interface BenchmarkBatch {
   cpu: string;
   python: string;
   failure_scope: string;
   runs: BenchmarkRun[];
+}
+
+interface BenchmarkReport extends BenchmarkBatch {
+  dense_demand?: BenchmarkBatch;
 }
 
 async function load<T>(path: string): Promise<T> {
@@ -83,21 +87,24 @@ export function Benchmarks() {
   const topology = useQuery({ queryKey: ['scale-topology', size], queryFn: () => load<Topology>(`topologies/scale-${size}`) });
   const times = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
+  const batches = report.data ? [report.data, ...(report.data.dense_demand ? [report.data.dense_demand] : [])] : [];
+
   return <>
     <div className="page-heading"><div><h1>Benchmarks</h1>
       <p>Measured routing runs on seeded three-region backbones.</p></div></div>
     <section className="panel">
       <div className="panel-header"><div><h2>Physical circuit and fiber-group sweep</h2>
-        <p>{report.data?.cpu ?? 'Recorded hardware'}{report.data && ` · Python ${report.data.python}`}</p></div></div>
+        <p>The sparse and dense workloads were measured separately. Compare fresh and reused routes within the same row.</p></div></div>
       {report.isPending && <p role="status">Loading the benchmark report…</p>}
       {report.error && <p role="alert">{report.error.message}</p>}
       {report.data && <div className="table-wrap"><table>
-        <thead><tr><th>Sites</th><th>Directed links</th><th>Failure cases</th><th>OD pairs</th><th>Fresh plans</th><th>Reuse routes</th><th>Sweep speedup</th><th>Snapshot speedup</th></tr></thead>
-        <tbody>{report.data.runs.map(run => <tr key={run.sites}>
+        <thead><tr><th>Host CPU</th><th>Sites</th><th>Directed links</th><th>Failure cases</th><th>OD pairs</th><th>Fresh plans</th><th>Reuse routes</th><th>Sweep speedup</th><th>Snapshot speedup</th></tr></thead>
+        <tbody>{batches.flatMap(batch => batch.runs.map(run => <tr key={`${run.sites}-${run.demand_pairs}`}>
+          <td>{batch.cpu}</td>
           <td>{number(run.sites)}</td><td>{number(run.directed_links)}</td><td>{number(run.failure_cases)}</td><td>{number(run.demand_pairs)}</td>
           <td>{times.format(run.fresh_full_sweep_seconds)} s</td><td>{times.format(run.reused_full_sweep_seconds)} s</td>
           <td>{number(run.failure_sweep_speedup)}×</td><td>{number(run.cached_speedup)}×</td>
-        </tr>)}</tbody>
+        </tr>))}</tbody>
       </table></div>}
       {report.data && <div className="panel-header"><p>Sweeps use one demand timestamp and {report.data.runs[0]?.workers} workers. Snapshot speedup compares {report.data.runs[0]?.snapshots} timestamps on the same graph.</p></div>}
     </section>

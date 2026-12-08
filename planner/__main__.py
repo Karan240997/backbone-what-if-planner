@@ -11,7 +11,7 @@ from planner.engine import Failure, expand_failures, simulate
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m planner", description=__doc__)
     parser.add_argument("--failure-set", default="normal")
     parser.add_argument(
         "--top", type=int, default=5, help="Number of busiest active links to show per case"

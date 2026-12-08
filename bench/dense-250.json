@@ -1,0 +1,25 @@
+{
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "visible_cpu_count": 9,
+  "seed": 42,
+  "failure_scope": "Every physical circuit plus every fiber group at one demand timestamp.",
+  "cache_scope": "Demand snapshots with identical origin\u2013destination pairs on an unchanged graph.",
+  "runs": [
+    {
+      "sites": 250,
+      "directed_links": 1012,
+      "demand_pairs": 2000,
+      "snapshots": 12,
+      "failure_cases": 681,
+      "workers": 4,
+      "fresh_plan_seconds": 2.2118,
+      "cached_plan_seconds": 0.3593,
+      "cached_speedup": 6.16,
+      "fresh_full_sweep_seconds": 41.466,
+      "reused_full_sweep_seconds": 11.706,
+      "failure_sweep_speedup": 3.54
+    }
+  ]
+}

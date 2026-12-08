@@ -15,8 +15,8 @@ export function ErrorMessage({ error }: { error: unknown }) {
   return <div className="error" role="alert"><CircleAlert size={17}/><span>{error instanceof Error ? error.message : String(error)}</span></div>;
 }
 
-function AnalysisHeading({ title: heading, subtitle, source }: { title: string; subtitle: string; source?: string }) {
-  return <div className="page-heading"><div><h1>{heading}</h1><p>{subtitle}</p></div>{source && <span className="badge" title={source}><Database size={14}/> Synthetic demo data</span>}</div>;
+function AnalysisHeading({ title: heading, subtitle, source, badgeLabel = 'Generated series' }: { title: string; subtitle: string; source?: string; badgeLabel?: string }) {
+  return <div className="page-heading"><div><h1>{heading}</h1><p>{subtitle}</p></div>{source && <span className="badge"><Database size={14}/> {badgeLabel}</span>}</div>;
 }
 
 interface ChartSeries { label: string; values: (number | null)[]; color: string; fill?: boolean; lower?: (number | null)[]; }
@@ -65,7 +65,7 @@ function LongHorizonForecast({ config }: { config?: Configuration }) {
   const forecast = result?.forecast ?? [];
   const labels = [...history, ...forecast].map(item => date(item.date));
   const series: ChartSeries[] = [
-    {label: 'Synthetic history', color: '#687eb3', values: [...history.map(item => item.gbps), ...forecast.map(() => null)]},
+    {label: 'Generated monthly history', color: '#687eb3', values: [...history.map(item => item.gbps), ...forecast.map(() => null)]},
     {label: 'P50 forecast', color: '#008c85', values: [...history.map((item, index) => index === history.length - 1 ? item.gbps : null), ...forecast.map(item => item.p50_gbps)]},
     {label: 'P10–P90 forecast band', color: '#41b6a8', values: [...history.map(() => null), ...forecast.map(item => item.p90_gbps)], lower: [...history.map(() => null), ...forecast.map(item => item.p10_gbps)], fill: true},
   ];
@@ -76,11 +76,11 @@ function LongHorizonForecast({ config }: { config?: Configuration }) {
       <label className="field"><span>Forecast horizon</span><select value={horizon} onChange={event => setHorizon(Number(event.target.value))}>{[12, 36, 60].map(value => <option key={value} value={value}>{value} months</option>)}</select></label>
     </div>
     {data.error ? <ErrorMessage error={data.error}/> : !result ? <Loading text="Loading fitted monthly demand…"/> : <>
-      <section className="panel"><div className="panel-header"><div><h2>Regional busy-hour projection</h2><p>Fitted synthetic history · {result.model} · {result.target}</p></div><span className="badge"><Database size={14}/> Synthetic forecast fixture</span></div>
-        <div className="guide-evidence-body"><p><strong>Annual fitted trend</strong> {percent(result.annual_growth_rate)}{result.annual_growth_interval && ` · interval ${percent(result.annual_growth_interval[0])} to ${percent(result.annual_growth_interval[1])}`}</p><p>{result.interval_assumption} Capacity simulation uses explicit scenario rates from the workspace controls.</p></div>
+      <section className="panel"><div className="panel-header"><div><h2>Regional busy-hour projection</h2><p>{result.model} · {result.target}</p></div><span className="badge"><Database size={14}/> Generated busy-hour history</span></div>
+        <div className="guide-evidence-body"><p><strong>Annual fitted trend</strong> {percent(result.annual_growth_rate)}{result.annual_growth_interval && ` · interval ${percent(result.annual_growth_interval[0])} to ${percent(result.annual_growth_interval[1])}`}</p><p>{result.interval_assumption} The monthly sizing model routes all selected service and regional estimates at once. Different local peak hours can make this stress load higher than the simultaneous network demand.</p></div>
         <div className="chart-legend">{series.map(item => <span key={item.label}><i style={{ background: item.color }}/>{item.label}</span>)}</div><Chart series={series} labels={labels} unit="Gbps"/>
       </section>
-      <section className="panel"><div className="panel-header"><div><h2>Monthly forecast backtest</h2><p>Forecasts are scored against later observations from each historical cutoff.</p></div></div><div className="table-wrap"><table><thead><tr><th>Horizon</th><th className="num">Observations</th><th className="num">WAPE</th><th className="num">P90 coverage</th></tr></thead><tbody>{result.backtests.map(item => <tr key={item.horizon_months}><td>{number(item.horizon_months)} months</td><td className="num">{number(item.observations)}</td><td className="num">{percent(item.wape)}</td><td className="num">{percent(item.p90_coverage)}</td></tr>)}</tbody></table></div></section>
+      <section className="panel"><div className="panel-header"><div><h2>Monthly forecast backtest</h2><p>Each cutoff is scored against later values in the generated monthly series.</p></div></div><div className="table-wrap"><table><thead><tr><th>Horizon</th><th className="num">Observations</th><th className="num">WAPE</th><th className="num">P90 coverage</th></tr></thead><tbody>{result.backtests.map(item => <tr key={item.horizon_months}><td>{number(item.horizon_months)} months</td><td className="num">{number(item.observations)}</td><td className="num">{percent(item.wape)}</td><td className="num">{percent(item.p90_coverage)}</td></tr>)}</tbody></table></div></section>
     </>}
   </>;
 }
@@ -97,7 +97,7 @@ function WeeklyForecast({ config, topology }: { config?: Configuration; topology
   const history = result?.history.slice(-52) ?? [];
   const predicted = result?.forecast ?? [];
   const series: ChartSeries[] = [
-    { label: 'Observed', values: [...history.map(row => row.gbps), ...predicted.map(() => null)], color: '#687eb3' },
+    { label: 'Generated weekly history', values: [...history.map(row => row.gbps), ...predicted.map(() => null)], color: '#687eb3' },
     { label: 'P50 forecast', values: [...history.map((row, index) => index === history.length - 1 ? row.gbps : null), ...predicted.map(row => row.p50_gbps)], color: '#008c85' },
     { label: 'P90 upper forecast', values: [...history.map(() => null), ...predicted.map(row => row.p90_gbps)], color: '#41b6a8', fill: true, lower: [...history.map(() => null), ...predicted.map(row => row.p50_gbps)] },
   ];
@@ -110,7 +110,7 @@ function WeeklyForecast({ config, topology }: { config?: Configuration; topology
       <label className="checkbox-label analytics-advanced"><input type="checkbox" checked={advanced} onChange={event => setAdvanced(event.target.checked)}/> Include Holt-Winters and gradient boosting</label>
     </div>
     {!validPair ? <p role="status" className="panel empty-state">Select two different sites to view a pair, or clear both to view the service aggregate.</p> : data.isError ? <ErrorMessage error={data.error}/> : !result ? <Loading text="Loading the forecast and backtest results…"/> : <>
-      <section className="panel"><div className="panel-header"><div><h2>Weekly busy-hour demand</h2><p>Gigabits per second · Synthetic forecast fixture</p></div><span className="badge"><ChartNoAxesCombined size={14}/> {title(result.selected_model)}</span></div>
+      <section className="panel"><div className="panel-header"><div><h2>Weekly busy-hour demand</h2><p>Rates in Gbps. The weekly generator applies trend, seasonality and seeded variation to the selected demand.</p></div><span className="badge"><ChartNoAxesCombined size={14}/> {title(result.selected_model)}</span></div>
         <div className="chart-legend">{series.map(item => <span key={item.label}><i style={{ background: item.color }}/>{item.label}</span>)}</div>
         <Chart series={series} labels={labels} unit="Gbps"/>
       </section>
@@ -189,7 +189,7 @@ export function TelemetryExplorer() {
   const active = rows.find(row => row.id === selected) ?? rows[0];
   const multiples = active ? [active, ...rows.filter(row => row.cluster === active.cluster && row.id !== active.id).slice(0, 2)] : [];
   return <>
-    <AnalysisHeading title="Telemetry" subtitle="Scan link utilization by shape, then review detections against labeled incidents." source={telemetry?.source}/>
+    <AnalysisHeading title="Telemetry" subtitle="Each heatmap row is one direction from the baseline map. Its five-minute values come from a local-time load curve, seeded variation and injected incidents." source="planner/monitor/demo.py" badgeLabel="Interface replay"/>
     {data.isError ? <ErrorMessage error={data.error}/> : !telemetry ? <Loading text="Loading telemetry…"/> : <>
       <div className="metrics-grid three">{[['Detection precision', percent(telemetry.scoring.precision)], ['Detection recall', percent(telemetry.scoring.recall)], ['Median detection time', telemetry.scoring.median_detection_minutes == null ? '—' : `${number(telemetry.scoring.median_detection_minutes)} min`]].map(([label, value]) => <div className="panel metric" key={label}><span className="metric-icon teal"><Activity size={17}/></span><div><div className="metric-label">{label}</div><div className="metric-value">{value}</div></div></div>)}</div>
       <section className="panel"><div className="panel-header"><div><h2>Link utilization heatmap</h2><p>{rows.length} series · {telemetry.timestamps.length} samples · clustered by shape</p></div><div className="row-actions">
@@ -210,12 +210,12 @@ function Scatter({ rows, selected, onSelect }: { rows: CalibrationRow[]; selecte
   const max = Math.max(1, ...rows.flatMap(row => [row.measured_gbps, row.modeled_gbps, row.calibrated_gbps])) * 1.10;
   const x = (value: number) => 55 + value / max * 495;
   const y = (value: number) => 244 - value / max * 213;
-  return <svg viewBox="0 0 585 285" className="analysis-chart scatter" role="img" aria-label="Measured traffic versus modeled and calibrated traffic in gigabits per second">
+  return <svg viewBox="0 0 585 285" className="analysis-chart scatter" role="img" aria-label="Fixture rates versus modeled and calibrated traffic in gigabits per second">
     {[0, 0.25, 0.5, 0.75, 1].map(tick => <g key={tick}><line x1={x(0)} x2={x(max)} y1={y(tick * max)} y2={y(tick * max)} className="chart-grid"/><text x={x(0) - 8} y={y(tick * max)} dy=".3em" textAnchor="end" className="chart-label">{number(tick * max)}</text><text x={x(tick * max)} y={y(0) + 17} textAnchor="middle" className="chart-label">{number(tick * max)}</text></g>)}
     <line x1={x(0)} x2={x(max)} y1={y(0)} y2={y(max)} stroke="#94a9b8" strokeDasharray="4 4"/>
-    <text className="chart-label" x="10" y="20">Model (Gbps)</text><text className="chart-label" x="550" y="283" textAnchor="end">Measured (Gbps)</text>
+    <text className="chart-label" x="10" y="20">Model (Gbps)</text><text className="chart-label" x="550" y="283" textAnchor="end">Fixture (Gbps)</text>
     {rows.map(row => <g tabIndex={0} aria-label={`Calibration for ${row.link_id}`} role="button" key={row.link_id} onClick={() => onSelect(row.link_id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(row.link_id); } }} className="scatter-point" aria-pressed={selected === row.link_id}>
-      <title>{row.link_id}: original {gbps(row.modeled_gbps)}, calibrated {gbps(row.calibrated_gbps)}, measured {gbps(row.measured_gbps)}</title>
+      <title>{row.link_id}: original {gbps(row.modeled_gbps)}, calibrated {gbps(row.calibrated_gbps)}, fixture {gbps(row.measured_gbps)}</title>
       <circle cx={x(row.measured_gbps)} cy={y(row.modeled_gbps)} r={selected === row.link_id ? 7 : 4} fill="#7185b3" opacity=".85"/><circle cx={x(row.measured_gbps)} cy={y(row.calibrated_gbps)} r={selected === row.link_id ? 7 : 4} fill="#008c85" opacity=".85"/>
     </g>)}
   </svg>;
@@ -233,10 +233,10 @@ export function CalibrationExplorer() {
   else body = <>
     <div className="metrics-grid three">{[['Initial median error', percent(result.median_error)], ['Calibrated median error', percent(result.calibrated_median_error)], ['Links replayed', number(result.outage_replay.length)]].map(([label, value]) => <div className="panel metric" key={label}><span className="metric-icon teal"><FlaskConical size={17}/></span><div><div className="metric-label">{label}</div><div className="metric-value">{value}</div></div></div>)}</div>
     <div className="analytics-split">
-      <section className="panel"><div className="panel-header"><div><h2>Modeled vs. measured</h2><p>The diagonal shows agreement with the synthetic observations.</p></div></div><div className="chart-legend"><span><i style={{background:'#7185b3'}}/> Equal split</span><span><i style={{background:'#008c85'}}/> Calibrated split</span></div><Scatter rows={ranking} selected={link?.link_id ?? ''} onSelect={setSelected}/></section>
-      <section className="panel"><div className="panel-header"><div><h2>Link error</h2><p>Compare the capacity model with a measured example.</p></div></div>{link && <div className="configure-body"><label className="field"><span>Directed link</span><select value={link.link_id} onChange={event => setSelected(event.target.value)}>{ranking.map(row => <option value={row.link_id} key={row.link_id}>{row.link_id}</option>)}</select></label><dl className="detail-list"><div><dt>Measured</dt><dd>{gbps(link.measured_gbps)}</dd></div><div><dt>Equal split</dt><dd>{gbps(link.modeled_gbps)} · {percent(link.error)} error</dd></div><div><dt>Calibrated</dt><dd>{gbps(link.calibrated_gbps)} · {percent(link.calibrated_error)} error</dd></div></dl></div>}</section>
+      <section className="panel"><div className="panel-header"><div><h2>Modeled vs. fixture rates</h2><p>The diagonal marks agreement with the four reference rates set in the calibration example.</p></div></div><div className="chart-legend"><span><i style={{background:'#7185b3'}}/> Equal split</span><span><i style={{background:'#008c85'}}/> Calibrated split</span></div><Scatter rows={ranking} selected={link?.link_id ?? ''} onSelect={setSelected}/></section>
+      <section className="panel"><div className="panel-header"><div><h2>Link error</h2><p>The example assigns 364 flows to the east path and 136 to the west. That split sends 72.8% of the offered demand east.</p></div></div>{link && <div className="configure-body"><label className="field"><span>Directed link</span><select value={link.link_id} onChange={event => setSelected(event.target.value)}>{ranking.map(row => <option value={row.link_id} key={row.link_id}>{row.link_id}</option>)}</select></label><dl className="detail-list"><div><dt>Fixture rate</dt><dd>{gbps(link.measured_gbps)}</dd></div><div><dt>Equal split</dt><dd>{gbps(link.modeled_gbps)} · {percent(link.error)} error</dd></div><div><dt>Calibrated</dt><dd>{gbps(link.calibrated_gbps)} · {percent(link.calibrated_error)} error</dd></div></dl></div>}</section>
     </div>
-    <section className="panel"><div className="panel-header"><div><h2>Fiber outage replay</h2><p>Compare rerouted traffic with synthetic counter observations.</p></div></div><div className="table-wrap"><table><thead><tr><th>Directed link</th><th className="num">Modeled traffic</th><th className="num">Measured traffic</th></tr></thead><tbody>{result.outage_replay.map(row => <tr key={row.link_id}><td><code>{row.link_id}</code></td><td className="num">{gbps(row.modeled_gbps)}</td><td className="num">{gbps(row.measured_gbps)}</td></tr>)}</tbody></table></div></section>
+    <section className="panel"><div className="panel-header"><div><h2>Fiber outage replay</h2><p>The example assigns 0 Gbps on the two disabled links and sets the two surviving reference rates to 159.4 and 160.6 Gbps.</p></div></div><div className="table-wrap"><table><thead><tr><th>Directed link</th><th className="num">Modeled traffic</th><th className="num">Fixture rate</th></tr></thead><tbody>{result.outage_replay.map(row => <tr key={row.link_id}><td><code>{row.link_id}</code></td><td className="num">{gbps(row.modeled_gbps)}</td><td className="num">{gbps(row.measured_gbps)}</td></tr>)}</tbody></table></div></section>
   </>;
-  return <><AnalysisHeading title="Calibration" subtitle="Check how a routing assumption changes predicted link loads, then replay a fiber cut." source={result?.source}/>{body}</>;
+  return <><AnalysisHeading title="Calibration" subtitle="Four links illustrate how the assumed flow split changes predicted load. The flow counts and reference rates are specified in the example code." source={result?.source} badgeLabel="Calibration illustration"/>{body}</>;
 }

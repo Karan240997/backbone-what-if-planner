@@ -33,7 +33,7 @@ export function OperationsIncident() {
   const incident = report?.incidents[0];
   const signals = report?.signals;
   return <section className="panel" aria-labelledby="operations-heading">
-    <div className="panel-header"><div><h2 id="operations-heading">Route-aware incident</h2><p>{report?.description ?? 'A route-based exercise on the demo topology.'}</p></div>{report && <span className="badge">Synthetic observations</span>}</div>
+    <div className="panel-header"><div><h2 id="operations-heading">Route-aware incident</h2><p>{report?.description ?? 'A route-based exercise on the demo topology.'}</p></div>{report && <span className="badge">Generated probe samples</span>}</div>
     {data.error ? <p className="error" role="alert">{data.error.message}</p> : !report ? <p className="empty-state" role="status">Loading incident evidence…</p> : <>
       {incident && <div className="guide-evidence-body"><p><strong>{incident.group}</strong> {title(incident.group_kind)} · {title(incident.severity)} severity · {utcTime(incident.first_seen)}–{utcTime(incident.last_seen)} UTC</p>
         <p><strong>Impact</strong> {percent(incident.peak_utilization)} peak utilization · {gbps(incident.peak_policy_excess_gbps)} above planning limit · {incident.link_ids.join(', ')}.</p>

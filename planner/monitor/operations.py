@@ -338,7 +338,7 @@ def demo_operations() -> Operations:
         "source": "synthetic-route-aware-operations-v1",
         "as_of": as_of.isoformat(),
         "description": (
-            "The routing engine places synthetic traffic on actual links in the demo topology. Separate synthetic "
+            "The engine routes the exercise demand over the planner’s 12-site baseline. Program-generated "
             "latency samples align by timestamp and matched OD paths. Correlation suggests where to investigate."
         ),
         "incidents": incidents,

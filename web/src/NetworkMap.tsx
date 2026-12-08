@@ -11,7 +11,8 @@ import { date, gbps, number, percent, signed, title } from './format';
 
 const WIDTH = 960;
 const HEIGHT = 460;
-const projection = geoEquirectangular().scale(WIDTH / (2 * Math.PI)).translate([WIDTH / 2, HEIGHT / 2 + 37]);
+// Move the map seam to 50°E so both trans-Pacific cable arcs are continuous.
+const projection = geoEquirectangular().rotate([130, 0]).scale(WIDTH / (2 * Math.PI)).translate([WIDTH / 2, HEIGHT / 2 + 37]);
 const path = geoPath(projection);
 const map = atlas as unknown as TopoJson<{ land: GeometryCollection }>;
 const land = path(feature(map, map.objects.land) as FeatureCollection<Geometry>) ?? '';
@@ -116,6 +117,7 @@ export function NetworkMap({ topology, plans, selected, selectLink, thresholds, 
   const chosen = topology.links.find(link => link.id === selected);
   const caseLink = chosen && mode === 'case' ? snapshot.data?.links[chosen.id] : undefined;
   const normalLink = selectedFailure === 'normal' ? caseLink : chosen && normalSnapshot.data?.links[chosen.id];
+  const headroom = chosen && caseLink?.active ? threshold * chosen.capacity_gbps - caseLink.load_gbps : 0;
   const setZoom = (delta: number) => setCamera(current => ({ ...current, zoom: Math.max(1, Math.min(3, current.zoom + delta)) }));
   const filterRegion = (value: string) => {
     setRegion(value);
@@ -232,7 +234,7 @@ export function NetworkMap({ topology, plans, selected, selectLink, thresholds, 
           <div><dt>Normal load</dt><dd>{normalLink ? gbps(normalLink.load_gbps) : '—'}</dd></div>
           <div><dt>Net traffic shift</dt><dd>{normalLink ? `${signed(caseLink.load_gbps - normalLink.load_gbps)} Gbps` : '—'}</dd></div>
           <div><dt>Case load</dt><dd>{gbps(caseLink.load_gbps)}</dd></div>
-          <div><dt>Policy headroom</dt><dd>{gbps(threshold * chosen.capacity_gbps - caseLink.load_gbps)}</dd></div>
+          <div><dt>{headroom < 0 ? 'Over policy limit by' : 'Policy headroom'}</dt><dd>{gbps(Math.abs(headroom))}</dd></div>
         </dl>}
       </div>}
       <div className="map-footer">
@@ -241,6 +243,7 @@ export function NetworkMap({ topology, plans, selected, selectLink, thresholds, 
         </div>
         <div className="map-legend"><span><i className="legend-key dash"/> Subsea</span><span><i className="legend-key disabled"/> Disabled</span></div>
       </div>
+      <p className="map-note">Arcs connect circuit endpoints. Their shape illustrates network connectivity rather than the physical cable route.</p>
     </section>
   );
 }

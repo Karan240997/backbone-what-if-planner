@@ -165,7 +165,18 @@ def test_calibration_and_outage_replay() -> None:
 
 
 def test_telemetry_detector_scores_true_predicted_and_missed_incidents() -> None:
-    score = demo_telemetry(rows=100)["scoring"]
+    from gen.demo import demo_topology
+
+    report = demo_telemetry(rows=100)
+    topology = demo_topology()
+    links = {link.id: link for link in topology.links}
+    site_regions = {site.id: site.region for site in topology.sites}
+    assert len(report["series"]) == len(links) == len({item["id"] for item in report["series"]})
+    for series in report["series"]:
+        link = links[series["id"]]
+        assert series["label"] == f"{link.source} → {link.target}"
+        assert site_regions[link.source] == series["region"]
+    score = report["scoring"]
     assert score["precision"] == score["recall"] == 0.75
     assert score["median_detection_minutes"] == 10
     assert (score["true_positives"], score["false_positives"], score["false_negatives"]) == (3, 1, 1)
