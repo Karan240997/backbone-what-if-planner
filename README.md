@@ -79,7 +79,9 @@ Use the [source tree and development guide](docs/development.md) to find the mod
 
 ## How I built this
 
-I chose this planning problem as a portfolio project and requested technical and usability reviews. OpenAI Codex drafted the implementation and documentation, ran the tests and revised the code in response to the review findings. The first public import collected work from an existing workspace. Later commits published related changes together. The commit timestamps describe when those changes reached GitHub.
+I designed the planning workflow and defined how to validate its results. For the Pacific cable cut, I wanted the planner to answer three questions. Where does the traffic go? How much capacity does the surviving circuit need in each direction? When would the team need to order it?
+
+I used OpenAI Codex to implement the design, iterate on the app, run the tests and revise the documentation. One of my validation criteria was that increasing capacity alone should lower utilization while leaving the routed traffic unchanged. The first public import brought in work from an existing workspace.
 
 Three choices explain the implementation. In the routing engine, reverse Dijkstra finds the eligible next hops to a destination, and the traffic split happens at each hop. In capacity planning, the worst month determines the size while the first breach and delivery time determine the order date. In the worker, a lease token prevents a restarted worker from publishing over a newer attempt. The regression checks exercise fractional-cost ties, the Pacific cut and recovery after process recreation. [Routing](planner/engine/routing.py) · [Sizing](planner/engine/sizing.py) · [Worker](api/jobs.py) · [CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
 
