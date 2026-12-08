@@ -1,0 +1,44 @@
+name: Publish Decision Lab
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/Backbone_Decision_Lab.html
+      - docs/Backbone_Planner_Demo.mp4
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: decision-lab-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Stage the standalone lab and narrated walkthrough
+        run: |
+          mkdir -p _site
+          cp docs/Backbone_Decision_Lab.html _site/index.html
+          cp docs/Backbone_Planner_Demo.mp4 _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
