@@ -1,19 +1,47 @@
-# Design note
+# A Pacific cable cut, in three pictures
 
-The planner turns projected demand and failure scenarios into a capacity decision. It shows which link needs more capacity, which case drives the recommendation, and when procurement needs to start. [System architecture](architecture.md)
+A network team has a year to get extra capacity installed. If its Seattle–Tokyo cable failed, would the San Jose–Seoul connection have enough room for the diverted traffic? These are saved results from a synthetic network. You can follow the decision on this page without installing the app.
 
-## One planning decision
+## 1. Follow the diverted traffic
 
-Cut both directions of Seattle–Tokyo and hold the demand and routing policies fixed. In the January snapshot, San Jose→Seoul carries 324 Gbps. Expanding that direction from 400 to 800 Gbps leaves its January load unchanged. Across the 36-month study, peak utilization falls from 168.6% to 84.3%. At the final month the cut puts 674.3 Gbps on the surviving direction. The 90% failure limit requires 749.2 Gbps, which fits the 800 Gbps configuration. [Verified comparison](release-verification.md#decision-trace)
+In December 2029 the model sends 364.2 gigabits per second (Gbps) from San Jose to Seoul when both Pacific cables are available. Losing the Seattle–Tokyo cable sends another 310.1 Gbps in that direction. The map labels San Jose as **SJC** and Seoul as **ICN**.
 
-Reachability is a separate check. A Seattle site failure strands 273 Gbps in both capacity configurations. A circuit upgrade can provide headroom on a surviving route. Restoring service to an isolated site requires connectivity. [Verified comparison](release-verification.md#decision-trace)
+![Saved December outage on the network map. SJC to ICN shows 364.2 Gbps normal demand, a 310.1 Gbps increase and 674.3 Gbps offered after the cut.](screenshots/pacific-case.png)
 
-## Planning choices
+Every destination still has a route in this case. The surviving connection would face demand of **674.3 Gbps** on **400 Gbps** of installed capacity. A route can exist even when it has too little room for the traffic.
 
-- **Route by direction.** Each link has its own capacity and cost. A physical circuit or shared-risk group can remove several links in the same case. Reverse shortest paths determine eligible next hops, and the engine records any demand with no route. [Routing decision](adr/001-hop-by-hop-ecmp.md)
-- **Size against the most demanding case.** Divide routed load by the applicable utilization limit for each surviving link, month, and failure. Select the maximum requirement and round additions to the available upgrade increment. Subtract procurement lead time from the first breach month to calculate the order-by date. [Model assumptions](model-card.md)
-- **Compare matched inputs.** A branch applies its edits to an immutable topology version. A queued run retains its submitted snapshot and input fingerprint. Comparisons can hold demand, horizon, failure set, and policy fixed to isolate a change. [Persistence decision](adr/002-demo-storage.md)
+## 2. Compare the two capacity choices
 
-## Validation
+The team's assumed outage policy reserves 10% of capacity as spare room. Open either saved result to see the effect of the decision.
 
-Small network fixtures verify directionality, hop-by-hop splitting, correlated failures, and demand conservation. The Abilene replay reproduces published route fractions on archived inputs. A separate local TCP replay compares the modeled distribution with measured payload bytes. A production calibration would align demand, interface counters, forwarding records, and flow samples for the same time windows. [Evidence and limitations](standards-and-evidence.md)
+<details>
+<summary>Keep the existing 400 Gbps connection</summary>
+
+The policy allows 360 Gbps during a failure. Offered traffic exceeds that limit by **314.3 Gbps** in December 2029. The model reports **168.6%** utilization because it compares all the traffic trying to use the link with its installed capacity. Actual delivered throughput would depend on congestion and traffic handling.
+
+</details>
+
+<details>
+<summary>Add 400 Gbps in the San Jose to Seoul direction</summary>
+
+At 800 Gbps, the policy allows 720 Gbps. The same 674.3 Gbps of offered traffic uses **84.3%** of installed capacity and leaves **45.7 Gbps** before the policy limit. The upgrade clears the projected breach on this direction. Across the full default set of failures, two other directions still need 500 Gbps combined.
+
+</details>
+
+![Saved before-and-after comparison. Adding 400 Gbps in the forward direction halves its peak utilization from 168.6% to 84.3%.](screenshots/capacity-diff.png)
+
+## 3. Work back to the order date
+
+The **highest demand** determines how much to buy. At the end of 2029 the team needs 674.3 ÷ 0.90, or about 749.2 Gbps. In this scenario extra subsea capacity comes in 400 Gbps increments, so the proposed total is 800 Gbps.
+
+The **first breach** determines when to order. Under the cut, July 2027 is the first month above the original 360 Gbps policy limit. Subtract the assumed 12-month delivery time and the order was due in **July 2026**, six months before the study starts. An operator seeing this result at the start of the study would already be behind schedule.
+
+![36 monthly snapshots from January 2027 through December 2029. The cable-cut curve first passes 360 Gbps in July 2027, well before peak demand.](figures/pacific-capacity.png)
+
+## What an engineer would check next
+
+The example sizes one direction. A purchase decision also needs the reverse direction, physical circuit inventory, actual supplier lead time and measured traffic. A separate Seattle **site** outage strands 273 Gbps at the start of the study even after this upgrade. Adding capacity to another route cannot bring an offline endpoint back into service.
+
+The planner uses link costs to route traffic, applies the appropriate usage limit for each case, then compares scenarios with matching demand and routing assumptions. Change a routing cost and traffic may move. Change capacity alone and the calculated traffic placement stays the same. [Reproduce the forward and reverse results](routing-and-sizing.md#reproduce-the-pacific-cable-cut) · [Inspect saved runs and worker recovery](architecture.md)
+
+The public Abilene replay tests route reconstruction with historical inputs. A separate local TCP experiment compares predictions with measured bytes. The Pacific dates and capacity figures above come from the synthetic study. [Validation methods and limits](standards-and-evidence.md) · [Run the scenario in the full app](using-the-planner.md#2-trace-a-cable-outage)

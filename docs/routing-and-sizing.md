@@ -2,6 +2,43 @@
 
 Each planning run routes a monthly demand snapshot through normal operation and the selected failures. It then sizes each surviving link direction against the utilization limit for that case. The same month can leave every pair reachable and still require a capacity upgrade. [Run orchestration](../api/planning.py#L448) · [Planning policy](../scenarios/demo.yaml#L82)
 
+## Reproduce the Pacific cable cut
+
+PAC-1 joins Seattle and Tokyo. Cutting it removes both directions. Traffic can cross the Pacific on the surviving San Jose–Seoul circuit, PAC-2, which starts with 400 Gbps in each direction. With the [application running locally](../README.md#run-the-application), paste this into a shell with Python 3. It asks the API for the 36-month expected-growth study with normal operation and the PAC-1 cut, then reads the first and last months from that saved run.
+
+```bash
+python3 - <<'PY'
+import json
+from urllib.request import urlopen
+
+def read(path):
+    with urlopen("http://127.0.0.1:8000/api/" + path, timeout=60) as response:
+        return json.load(response)
+
+cut = "trans-pacific-single"
+run = read(f"baseline/run?growth_case=expected&start_month=2027-01&horizon_months=36&failure_sets={cut}")
+print("Month   Condition  SJC→ICN  ICN→SJC  Stranded  (Gbps)")
+for offset in (0, 35):
+    for condition, label in (("normal", "Normal"), (cut, "Cut")):
+        case = read(f"runs/{run['id']}/failures/{condition}?month_offset={offset}")
+        links = case["links"]
+        forward = links["PAC-SJC-ICN-F"]["load_gbps"]
+        reverse = links["PAC-SJC-ICN-R"]["load_gbps"]
+        print(f"{case['month'][:7]} {label:9} {forward:7.1f}  {reverse:7.1f}  {case['stranded_gbps']:8.1f}")
+PY
+```
+
+| Month | Condition | San Jose → Seoul | Seoul → San Jose | Network-wide stranded |
+| --- | --- | ---: | ---: | ---: |
+| Jan 2027 | Normal | 175.0 Gbps | 64.0 Gbps | 0 Gbps |
+| Jan 2027 | PAC-1 cut | 324.0 Gbps | 116.0 Gbps | 0 Gbps |
+| Dec 2029 | Normal | 364.2 Gbps | 133.2 Gbps | 0 Gbps |
+| Dec 2029 | PAC-1 cut | 674.3 Gbps | 241.4 Gbps | 0 Gbps |
+
+The terminal command `uv run --locked python -m planner --failure-set trans-pacific-single` evaluates the starting snapshot, so its busiest direction carries 324 Gbps. Its `delivered_gbps` field counts offered demand with an eligible route. In December 2029 every pair still has a route, even though the forward direction sees 168.6% of line rate. The simulation does not predict packet loss or achieved throughput under congestion.
+
+The cut first exceeds the 360 Gbps failure budget in July 2027. A 12-month subsea lead time puts the order in July 2026. Adding 400 Gbps forward gives a 720 Gbps failure budget at 90% of 800 Gbps. At the final month's 674.3 Gbps load, **45.7 Gbps** remains before the planning limit and **125.7 Gbps** before line rate. The reverse direction reaches 60.4% of its own 400 Gbps and needs no addition in this study. [Inputs and growth policy](../scenarios/demo.yaml) · [Circuits and starting demand](../gen/demo.py)
+
 ## From a topology to link loads
 
 1. **Resolve the failure.** Capacity and cost belong to a directed link. A physical circuit groups its directions. A shared-risk link group (SRLG) can remove several circuits in a single event. A site outage removes its incident links and strands demand with that site as an endpoint. A `region_pairs` selector removes direct links between those regions. Traffic can still traverse a third region. [Link model](../planner/engine/models.py#L28) · [Failure expansion](../planner/engine/failures.py#L110)

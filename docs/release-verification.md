@@ -1,5 +1,9 @@
 # Release verification
 
+For the reference application run, three clean runs agreed on all 24 checked HTTP results, browser workflows and TCP replay. PostgreSQL passed 86 tests. Each SQLite run passed 83 and skipped the three PostgreSQL-specific tests. Hosted CI also built the Compose stack and verified that a queued job survived service recreation. [Three-run measurements](verification/reference-application.json) · [Latest CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
+
+## Earlier container-readiness release
+
 This record covers the container-readiness fix and its measured planning results. [Current main-branch checks](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml?query=branch%3Amain) report the status of subsequent changes.
 
 The three passes used separate clean extractions of that candidate and independent database state. They rebuilt the same frontend and matched stable API, Chromium, request parser, forecast, and TCP results. The SQLite runs skip the PostgreSQL-specific tests. The native PostgreSQL run exercises them against a real database.

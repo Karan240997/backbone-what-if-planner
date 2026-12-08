@@ -1,0 +1,259 @@
+{
+  "project": "Backbone What-If Planner",
+  "hosted_ci": {
+    "outcome": "success",
+    "python_tests_passed": 86,
+    "engine_coverage_pct": 94.93,
+    "job_steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Initialize containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run astral-sh/setup-uv@v6",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run make install",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run uv sync --locked --extra analytics",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check formatting, types, Python tests, and live PostgreSQL behavior",
+        "conclusion": "success"
+      },
+      {
+        "name": "Reproduce the packaged TCP replay",
+        "conclusion": "success"
+      },
+      {
+        "name": "Start PostgreSQL and the packaged application",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify a queued job survives application recreation",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify the planning workflow through Compose",
+        "conclusion": "success"
+      },
+      {
+        "name": "Show container logs on failure",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Remove the CI containers and volume",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-node@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run astral-sh/setup-uv@v6",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Stop containers",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "original_workflow_run_id": 48009683206
+  },
+  "three_clean_runs": {
+    "source_sha256": "2fc3c72b276f2af1a5ca821474ac44501b4f85aa58df7d870383522b66f85993",
+    "source_file_count": 101,
+    "passes": [
+      {
+        "pass": 1,
+        "native_database": "postgresql",
+        "passed": 86,
+        "skipped": 0,
+        "engine_coverage_pct": 95.5,
+        "workflow_seconds": 4.346,
+        "full_sweep_fresh_seconds": 37.899,
+        "full_sweep_reuse_seconds": 6.216
+      },
+      {
+        "pass": 2,
+        "native_database": "sqlite",
+        "passed": 83,
+        "skipped": 3,
+        "engine_coverage_pct": 95.5,
+        "workflow_seconds": 3.956,
+        "full_sweep_fresh_seconds": 34.984,
+        "full_sweep_reuse_seconds": 6.419
+      },
+      {
+        "pass": 3,
+        "native_database": "sqlite",
+        "passed": 83,
+        "skipped": 3,
+        "engine_coverage_pct": 95.5,
+        "workflow_seconds": 3.529,
+        "full_sweep_fresh_seconds": 35.192,
+        "full_sweep_reuse_seconds": 6.914
+      }
+    ],
+    "stable_results_equal": true,
+    "stable_results": {
+      "http": {
+        "january_load_before_gbps": 324.0,
+        "january_load_after_gbps": 324.0,
+        "capacity_before_gbps": 400,
+        "capacity_after_gbps": 800.0,
+        "peak_before": 1.685730501632002,
+        "peak_after": 0.842865250816001,
+        "required_capacity_gbps": 749.2135562808897,
+        "baseline_exhaustion": "2027-07-01",
+        "baseline_order_by": "2026-07-01",
+        "request_affected_links": 4,
+        "request_stranded_gbps": 0.0,
+        "routing_cost_test_normal_load_before_gbps": 364.20103430321035,
+        "routing_cost_test_normal_load_after_gbps": 674.2922006528008,
+        "seattle_site_outage_stranded_gbps_before_and_after_capacity_edit": 273.0,
+        "scale_sites": 1000,
+        "scale_links": 4012,
+        "override_baseline_matches": true,
+        "fitted_p50_required_gbps": 487.94502470177747,
+        "fitted_p90_stress_required_gbps": 519.385389577111,
+        "parsed_demand_gbps": 400.0,
+        "parser_preview_wrote_no_audit_events": true,
+        "modeled_archive_cut_rerouted_site_pairs": 40,
+        "routed_probes_correlated_to_pac2_incident": 2,
+        "pac2_incident_peak_utilization": 0.9925185085962474
+      },
+      "browser": {
+        "browser_version": "158.0.8127.0",
+        "capacity_delta_gbps": 400,
+        "surviving_peak_before": 1.685730501632002,
+        "surviving_peak_after": 0.842865250816001,
+        "browser_diff_row": "SJC → ICN PAC-SJC-ICN-F +400 Gbps -84.3 pp -400 Gbps -314.3 Gbps — n1-links:PAC-SEA-NRT",
+        "request_affected_links": 4,
+        "historical_run_immutable": true,
+        "mobile_navigation": true,
+        "expanded_features": true,
+        "temporary_launch_added_peak_gbps": 325.5,
+        "fitted_p90_stress_required_gbps": 828.3491710722434
+      },
+      "tcp": {
+        "held_out_uniform_median_error_pct": 204.181,
+        "held_out_calibrated_median_error_pct": 5.995,
+        "cut_static_pin_median_error_pct": 76.163,
+        "cut_payload_received_on_survivor_bytes": 1405865,
+        "cut_calibrated_median_error_pct": 0.0,
+        "reproduced_packaged_tcp_record": true
+      },
+      "request_parser": {
+        "proposals": 24,
+        "exact_proposals": 24,
+        "clarifications": 28,
+        "exact_clarifications": 28,
+        "total": 52,
+        "exact": 52,
+        "failures": []
+      },
+      "forecast_backtest": [
+        " 4 weeks | 81/105 series wins | 21/21 pairs majority of services | median baseline WAPE 4.22% | median trend WAPE 3.39%",
+        "12 weeks | 40/105 series wins | 4/21 pairs majority of services | median baseline WAPE 10.18% | median trend WAPE 10.26%"
+      ],
+      "benchmark_workload": {
+        "sites": 1000,
+        "directed_links": 4012,
+        "failure_cases": 2681,
+        "demand_pairs": 12,
+        "snapshots": 12,
+        "workers": 4
+      }
+    }
+  },
+  "documentation": {
+    "markdown_files": 16,
+    "mermaid_diagrams_rendered": 8,
+    "broken_local_targets": [],
+    "markdown_and_portable_app_browser_results": {
+      "readme": {
+        "headings": [
+          "Backbone What-If Planner",
+          "Run the application",
+          "Follow a planning run",
+          "Worked example — a Pacific cable cut",
+          "Other decisions the app supports",
+          "Validation and limits"
+        ],
+        "links": 25,
+        "images": 3,
+        "desktop_overflow": false,
+        "axe_wcag_a_aa": [],
+        "mobile_overflow": false
+      },
+      "local_lab_1440": {
+        "overflow": false,
+        "four_cases": true,
+        "capacity_changes_utilization": true,
+        "keyboard_month_control": true,
+        "axe_wcag_a_aa": []
+      },
+      "local_lab_390": {
+        "overflow": false,
+        "four_cases": true,
+        "capacity_changes_utilization": true,
+        "keyboard_month_control": true,
+        "axe_wcag_a_aa": []
+      },
+      "hosted_template_downloads": [
+        "Download the planner source",
+        "Watch the planner walkthrough"
+      ]
+    }
+  },
+  "capacity_figure": {
+    "pixel_identical": true,
+    "png_byte_identical": true,
+    "dimensions": [
+      1624,
+      783
+    ],
+    "packaged_sha256": "e95dca7a952293b8957cf9b90654713cfd3051e6a2b034fbcad29cc185f9990d",
+    "plotted_months": 36,
+    "first_breach": "2027-07-01",
+    "breach_gbps": 366.4337945773023,
+    "horizon_normal_gbps": 364.20103430321035,
+    "horizon_cut_gbps": 674.2922006528008,
+    "order_by": "2026-07-01"
+  },
+  "measurement_scope": "The Pacific network is synthetic. The 1,000-site timings are elapsed values on the verification host. The reproducibility check compares numerical results and workload shape across runs, excluding timing and generated identifiers.",
+  "source_release": "Reference application run",
+  "original_git_tree": "cea0698c5589804369838f2dfa9a8093bb3102e5",
+  "original_source_archive": {
+    "filename": "Backbone_Planner_Complete.zip",
+    "tracked_files": 134,
+    "sha256": "b2a9e38c82142915a33049533d46d27891d30803e6d619a0da4769ac7662dc8d",
+    "verified_against_public_git_blobs": true
+  },
+  "evidence_scope": "The original Git tree, ZIP checksum and hosted workflow run ID record the materials and job that produced these measurements."
+}
