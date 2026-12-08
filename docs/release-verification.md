@@ -1,5 +1,21 @@
 # Release verification
 
+[Latest main-branch CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml?query=branch%3Amain) runs the current code. The archived results below belong to their named revisions. The next two commits after the reference application run changed the documentation and portable Decision Lab. Subsequent releases changed application behavior.
+
+## Duplex circuit release, December 8, 2026
+
+Three independent runs started with empty databases and exercised the FastAPI server, separate planning worker and Chromium. Each run submitted a job, restarted the server before starting its worker, then reloaded the completed result after both processes restarted. The 24 stable HTTP results and the browser results agreed in all three passes. [Machine-readable results](verification/duplex-circuit-release.json) · [Docker Compose CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
+
+| Run | Python suite | Routing-engine coverage |
+| --- | --- | ---: |
+| PostgreSQL | 94 passed | 95.50% |
+| SQLite, first run | 91 passed, 3 PostgreSQL-only skipped | 95.50% |
+| SQLite, second run | 91 passed, 3 PostgreSQL-only skipped | 95.50% |
+
+The browser checked the full-duplex edit and CSV, PAC-1 service request, historical runs, archive replay, telemetry, and desktop and mobile navigation. Separately, a database created with the previous public version reloaded both a synchronous run and a queued run. Both retained their original fields and reproduced the December 2029 outage at 674.2922 Gbps. The standalone Decision Lab also ran at 390 px and 1,440 px across all four operating conditions, both circuit sizes and three representative months per condition.
+
+## Reference application run
+
 For the reference application run, three clean runs agreed on all 24 checked HTTP results, browser workflows and TCP replay. PostgreSQL passed 86 tests. Each SQLite run passed 83 and skipped the three PostgreSQL-specific tests. Hosted CI also built the Compose stack and verified that a queued job survived service recreation. [Three-run measurements](verification/reference-application.json) · [Latest CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
 
 ## Earlier container-readiness release

@@ -9,6 +9,5 @@ __pycache__/
 coverage.xml
 htmlcov/
 web/node_modules/
-web/dist/
 *.tsbuildinfo
 .DS_Store

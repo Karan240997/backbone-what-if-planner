@@ -1,6 +1,6 @@
 # A Pacific cable cut, in three pictures
 
-A network team has a year to get extra capacity installed. If its Seattle–Tokyo cable failed, would the San Jose–Seoul connection have enough room for the diverted traffic? These are saved results from a synthetic network. You can follow the decision on this page without installing the app.
+A network team has a year to get extra capacity installed. If its Seattle–Tokyo cable failed, would the San Jose–Seoul connection have enough room for the diverted traffic? The saved case uses the 12 sites, 24 circuits and starting traffic rates declared in the project. You can follow the decision on this page without installing the app.
 
 ## 1. Follow the diverted traffic
 
@@ -8,7 +8,7 @@ In December 2029 the model sends 364.2 gigabits per second (Gbps) from San Jose 
 
 ![Saved December outage on the network map. SJC to ICN shows 364.2 Gbps normal demand, a 310.1 Gbps increase and 674.3 Gbps offered after the cut.](screenshots/pacific-case.png)
 
-Every destination still has a route in this case. The surviving connection would face demand of **674.3 Gbps** on **400 Gbps** of installed capacity. A route can exist even when it has too little room for the traffic.
+The case places all regional busy-period traffic in the same monthly snapshot. Every destination still has a route under this cable cut. The surviving connection would face demand of **674.3 Gbps** on **400 Gbps** of installed capacity. A route can exist even when it has too little room for the traffic.
 
 ## 2. Compare the two capacity choices
 
@@ -22,13 +22,13 @@ The policy allows 360 Gbps during a failure. Offered traffic exceeds that limit 
 </details>
 
 <details>
-<summary>Add 400 Gbps in the San Jose to Seoul direction</summary>
+<summary>Add 400 Gbps each way on the paired circuit</summary>
 
 At 800 Gbps, the policy allows 720 Gbps. The same 674.3 Gbps of offered traffic uses **84.3%** of installed capacity and leaves **45.7 Gbps** before the policy limit. The upgrade clears the projected breach on this direction. Across the full default set of failures, two other directions still need 500 Gbps combined.
 
 </details>
 
-![Saved before-and-after comparison. Adding 400 Gbps in the forward direction halves its peak utilization from 168.6% to 84.3%.](screenshots/capacity-diff.png)
+![Saved before-and-after comparison. Adding a 400 Gbps full-duplex increment halves the forward peak utilization from 168.6% to 84.3%.](screenshots/capacity-diff.png)
 
 ## 3. Work back to the order date
 
@@ -40,8 +40,8 @@ The **first breach** determines when to order. Under the cut, July 2027 is the f
 
 ## What an engineer would check next
 
-The example sizes one direction. A purchase decision also needs the reverse direction, physical circuit inventory, actual supplier lead time and measured traffic. A separate Seattle **site** outage strands 273 Gbps at the start of the study even after this upgrade. Adding capacity to another route cannot bring an offline endpoint back into service.
+The forward direction drives the purchase. The reverse direction faces 241.4 Gbps under the same cut. The full-duplex proposal adds 400 Gbps to both directions of the same physical circuit. A real order still needs verified inventory, supplier lead time and time-aligned traffic. A separate Seattle **site** outage strands 273 Gbps at the start of the study even after this upgrade. Adding capacity to another route cannot bring an offline endpoint back into service.
 
 The planner uses link costs to route traffic, applies the appropriate usage limit for each case, then compares scenarios with matching demand and routing assumptions. Change a routing cost and traffic may move. Change capacity alone and the calculated traffic placement stays the same. [Reproduce the forward and reverse results](routing-and-sizing.md#reproduce-the-pacific-cable-cut) · [Inspect saved runs and worker recovery](architecture.md)
 
-The public Abilene replay tests route reconstruction with historical inputs. A separate local TCP experiment compares predictions with measured bytes. The Pacific dates and capacity figures above come from the synthetic study. [Validation methods and limits](standards-and-evidence.md) · [Run the scenario in the full app](using-the-planner.md#2-trace-a-cable-outage)
+The public Abilene replay tests route reconstruction with historical inputs. A separate local TCP experiment compares predictions with measured bytes. The Pacific dates and capacity figures above use the project’s declared traffic rates and growth assumptions. [Input provenance](data-sources.md) [Validation methods and limits](standards-and-evidence.md) · [Run the scenario in the full app](using-the-planner.md#2-trace-a-cable-outage)

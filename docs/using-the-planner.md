@@ -1,6 +1,6 @@
 # Using the Backbone What-If Planner
 
-The planner answers three operational questions. What happens if a path fails? Would a capacity or routing change help? Can the network support a new service request under the required failures? This walkthrough uses the packaged 12-site synthetic network. The public archive and lab measurements are available separately under **Public data evidence**.
+The planner answers three operational questions. What happens if a path fails? Would a capacity or routing change help? Can the network support a new service request under the required failures? Its 12-site inventory, circuit costs and starting service volumes are defined in [the scenario generator](../gen/demo.py). The public archive and lab measurements are available separately under **Public data evidence**.
 
 ## 1. Open the scenario workspace
 
@@ -14,7 +14,7 @@ uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1
 
 ![The scenario workspace with the baseline metrics, network map, simulation controls, and capacity results.](screenshots/baseline.png)
 
-1. Start in **Scenario workspace**. Read the four metrics above the map. In the default three-year sweep they show **3 overloaded directed links**, **0 Gbps stranded**, **900 Gbps recommended capacity**, and **39 failure cases**.
+1. Start in **Scenario workspace**. Read the four metrics above the map. In the default three-year sweep they show **3 overloaded directed links**, **0 Gbps stranded**, **900 Gbps of directional additions**, and **33 distinct outages across 39 named failures**.
 2. Use the switches at the top left of the map. **Failure peak** displays each direction's maximum utilization across the tested failures and months. **Normal peak** uses the normal run across the horizon. **Case snapshot** selects one month and one operating condition for the whole map. Use it when you need to tell where traffic went in a specific failure.
 3. Click or keyboard-focus a circuit stroke and press **Enter** to inspect the selected direction. The label **SJC → ICN** means San Jose to Seoul. The reverse direction is a separate result. Dashed map strokes identify subsea circuits. Use the legend for load, failure limit, and disabled styling. **All regions** and **All link types** filter the map view.
 4. Below the map, open **Run details** to identify the saved scenario, topology, demand and engine versions. After a branch simulation completes, **Copy link** includes its saved run ID so another operator on the same installation can reopen it. Copying the default baseline view reopens the current default. **Open baseline** returns to the unedited network.
@@ -35,7 +35,7 @@ uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1
 
 ![The completed capacity branch showing an 800 Gbps SJC to ICN direction, the matched comparison banner, and the baseline diff table.](screenshots/capacity-diff.png)
 
-1. In **Scenario examples → Routing cost or capacity**, choose **Test capacity 400 → 800 Gbps**. The preset adds 400 Gbps to `PAC-SJC-ICN-F`. Select **Run simulation**. For a manual change, use **Edit topology → Edit link**, choose that directed ID, set **Capacity (Gbps)** to 800 with **Routing cost** at 34, then select **Save link edit** and **Run simulation**.
+1. In **Scenario examples → Routing cost or capacity**, choose **Test capacity 400 → 800 Gbps**. The preset adds 400 Gbps each way on the paired San Jose–Seoul circuit. Select **Run simulation**. For a manual change, use **Edit topology → Edit link**, select `PAC-SJC-ICN-F`, set **Capacity (Gbps)** to 800, and leave **Set capacity on both directions of PAC-SJC-ICN** checked. Keep the routing cost at 34, then select **Save link edit** and **Run simulation**.
 2. In **Capacity results → Baseline diff**, use the `PAC-SJC-ICN-F` row. It shows **+400 Gbps** capacity, a **−84.3 percentage-point** peak change and **−400 Gbps** in recommended additional capacity for that direction. Its peak falls from 168.6% to 84.3%. The total recommendation drops from 900 to 500 Gbps because two other directions still need review.
 3. Open **Scenario examples** again and select **Test routing cost 34 → 22**. Run this new branch under the same assumptions. In **Case snapshot**, choose **Normal operation** and **Jan 2027**. Inspect SJC → ICN and SEA → NRT. The former rises from 175 to 324 Gbps and the latter goes from 149 to 0 Gbps. This option moves load and may change the risk on other directions.
 4. Use **Matched baseline comparison** to confirm the reference uses the same demand inputs, growth, dates and failure sets. Use **Planning memo** to read a text summary assembled from that saved run.
@@ -54,17 +54,17 @@ uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1
 
 ![The quarterly capacity report with order dates, summary by quarter, and CSV and PDF export controls.](screenshots/quarterly-report.png)
 
-The report pictured uses the PAC-1 cut and normal operation over three years. It recommends 800 Gbps across two directed links.
+The report pictured uses the PAC-1 cut and normal operation over three years. The directional report identifies two 400 Gbps shortfalls, one on each Pacific circuit. The purchase report turns those into two full-duplex orders, each adding 400 Gbps in both directions on its circuit.
 
 1. Under **Capacity results**, select **Quarterly report**. Review the assumptions and order quarters. The dates are grouped by the lead-time-adjusted **Order by** date. Open **Order timeline** for the same scheduling question by individual link. An order date before the run start means the assumed procurement lead time already exceeds the modeled runway.
-2. Select **Quarterly CSV** for totals by order quarter, or **Print / save PDF** for the report with its assumptions and link detail. The **CSV** control in the capacity results header exports individual link recommendations.
-3. Open **Telemetry** and scroll to **Route-aware incident**. Compare the two probes that traverse the hot PAC-2 links with the off-path probe. Evidence in this panel is a synthetic observation joined to a simulated service route. The panel also shows maintenance suppression, stale counters, and the capacity runway. [Telemetry exercise](route-aware-operations.md)
-4. Open **Public data evidence** to compare Abilene route reconstruction, the modeled historical-demand outage, and independent local TCP receiver counts. Use these pieces to understand the validation methods. Capacity recommendations in the workspace come from the synthetic Pacific inputs. [Replay method](public-replay.md) · [Local experiment](standards-and-evidence.md)
+2. Select **Circuit orders CSV** for one row per physical purchase, including the added capacity each way and the earliest order date. **Quarterly CSV** lists directional engineering totals by order quarter. **Print / save PDF** includes the physical circuit plan and directional details. The **CSV** control in the capacity results header exports individual link recommendations.
+3. Open **Telemetry** and scroll to **Route-aware incident**. Compare the two probes that traverse the hot PAC-2 links with the off-path probe. The telemetry heatmap displays one generated five-minute profile for each of the 48 directions in the baseline inventory. The incident panel joins generated application probes to modeled routes by link direction and time. The panel also shows maintenance suppression, stale counters, and the capacity runway. [Telemetry exercise](route-aware-operations.md)
+4. Open **Public data evidence** to compare Abilene route reconstruction, the modeled historical-demand outage, and independent local TCP receiver counts. Use these pieces to understand the validation methods. Capacity recommendations in the workspace come from the Pacific scenario configuration and generated starting demand. [Replay method](public-replay.md) · [Local experiment](standards-and-evidence.md)
 
 ![The route-aware incident panel with the PAC-2 grouping and how each probe relates to the incident path.](screenshots/operations.png)
 
 ## Portable walkthrough
 
-Open [`Backbone_Decision_Lab.html`](Backbone_Decision_Lab.html) directly in a browser. Use **Operating condition**, **Forecast month** and the **400 Gbps / 800 Gbps** options to compare the exported San Jose → Seoul cases. The file contains fixed snapshots and needs no server. Use the full planner for a different topology, different demand, saved runs, and exports.
+[Launch the Decision Lab](https://karan240997.github.io/backbone-what-if-planner/) or open the downloaded [HTML file](Backbone_Decision_Lab.html) directly in a browser. Use **Operating condition**, **Forecast month** and the **400 Gbps / 800 Gbps** options to compare the two full-duplex San Jose–Seoul capacity options. The lab displays traffic in both directions. The file contains fixed snapshots and needs no server. Use the full planner for a different topology, different demand, saved runs, and exports.
 
 For the code path behind these steps, read [From a branch edit to a saved run](architecture.md#from-a-branch-edit-to-a-saved-run). The [model card](model-card.md) records capacity, routing, forecasting and evidence assumptions.

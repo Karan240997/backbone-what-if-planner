@@ -3,28 +3,33 @@
 :root{--ink:#182d30;--muted:#4f6568;--paper:#f4f4ee;--rule:#cad2c9;--teal:#006b62;--pale:#d8eee3;--rust:#9a3827}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.48 system-ui,-apple-system,sans-serif}header{background:#14292d;color:#fff;padding:15px max(calc((100vw - 1140px)/2),5vw);display:flex;align-items:center;justify-content:space-between}header strong{font-size:18px;letter-spacing:-.6px}header span{color:#c3d9d3;font-size:13px}main{max-width:1150px;margin:auto;padding:38px 26px 64px}h1{font:500 clamp(40px,6vw,76px)/.98 Georgia,serif;letter-spacing:-.05em;margin:10px 0 18px;max-width:850px}h2{font:500 30px/1.1 Georgia,serif;letter-spacing:-.025em;margin:0 0 12px}h3{font-size:16px;margin:0 0 6px}p{margin:5px 0 12px}.lead{max-width:770px;color:var(--muted);font-size:18px}.band{display:grid;grid-template-columns:1.1fr 1.1fr 1fr;gap:20px;padding:19px 20px;background:#e5e9e1;border:1px solid var(--rule);border-radius:8px;margin:24px 0 16px}label,legend{font-weight:650;font-size:13px}label{display:block}select{font:inherit;color:inherit;width:100%;padding:6px 7px;background:#fff;border:1px solid #82948c;border-radius:4px}input[type=range]{width:100%;accent-color:var(--teal);margin:10px 0}input[type=radio]{accent-color:var(--teal)}fieldset{margin:0;padding:0;border:0}fieldset label{display:inline-flex;gap:2px;align-items:center;font-size:15px;margin:6px 10px 0 0}output{font-variant-numeric:tabular-nums}.wrap{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,1.65fr);gap:15px}.card{background:#fffef9;border:1px solid var(--rule);border-radius:8px;padding:22px;min-width:0}.call{background:#19383a;color:white}.call p,.call small{color:#d4e3df}.call .measure{color:#fff}.measure{font-size:clamp(30px,4.3vw,49px);line-height:1.18;letter-spacing:-.055em;font-weight:640}.tag{font-weight:700;color:var(--teal);font-size:13px;margin-bottom:6px}.call .tag{color:#a5e5ca}.sub,small{color:var(--muted);font-size:14px}svg{width:100%;height:auto;display:block;margin:15px 0 0}.axis{fill:#50666a;font:12px system-ui}.row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding:7px 0}.row b{text-align:right;white-space:nowrap}.path{stroke:var(--teal);fill:none;stroke-width:3}.foot{margin-top:23px}.foot details{border-top:1px solid var(--rule);padding:12px 0}.foot summary{cursor:pointer;font-weight:650}.foot details p{max-width:820px}.actions a{display:inline-block;margin:3px 16px 3px 0;color:var(--teal);font-weight:650}a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #cd6c1b;outline-offset:2px}#status{font-weight:650}.case{min-height:42px}.legend{display:flex;justify-content:space-between;margin-top:5px;font-size:13px;color:var(--muted)}.ink{color:var(--teal)}.limit{color:var(--rust)}@media(max-width:750px){main{padding:25px 14px 40px}.band,.wrap{grid-template-columns:1fr}.band{gap:12px}.card{padding:16px}header{padding:12px 16px}header span{display:none}.case{min-height:0}}@media print{header,.actions{display:none}.card,.band{break-inside:avoid}main{padding:0}.call{background:white;color:#182d30}.call p,.call small,.call .measure{color:#182d30}}
 </style></head><body><header><strong>Backbone Decision Lab</strong><span>Network capacity engineering</span></header><main>
 <h1>Can one Pacific cable handle the traffic?</h1>
-<p class="lead">This simulation uses a fictional Pacific network and traffic forecast. Start with a Seattle–Tokyo cable cut. Double the capacity from San Jose to Seoul to see whether the extra demand fits.</p>
-<div class="band"><div><label for="case">Operating condition</label><select id="case"></select></div><div><label for="month">Forecast month · <output id="date" for="month"></output></label><input id="month" type="range" min="0" max="35" value="35" step="1"></div><fieldset><legend>Capacity from San Jose to Seoul (gigabits per second)</legend><label><input name="cap" type="radio" value="400" checked>400 Gbps</label><label><input name="cap" type="radio" value="800">800 Gbps</label></fieldset></div>
+<p class="lead">Try the Seattle–Tokyo cable cut. The study starts with 12 modeled sites and 21 city-pair traffic rates defined in the project. Can one extra 400 Gbps circuit between San Jose and Seoul carry the diverted traffic?</p>
+<div class="band"><div><label for="case">Operating condition</label><select id="case"></select></div><div><label for="month">Forecast month · <output id="date" for="month"></output></label><input id="month" type="range" min="0" max="35" value="35" step="1"></div><fieldset><legend>San Jose–Seoul capacity in each direction</legend><label><input name="cap" type="radio" value="400" checked>400 Gbps</label><label><input name="cap" type="radio" value="800">800 Gbps</label></fieldset></div>
 <p id="situation" class="case"></p>
 <div class="wrap">
-<section class="card call" aria-live="polite"><div class="tag">Planning decision</div><h2 id="decision"></h2><p id="decisionText"></p><div class="measure" id="util"></div><small id="utilLabel"></small><p id="status"></p></section>
+<section class="card call" aria-live="polite"><div class="tag">Physical circuit decision</div><h2 id="decision"></h2><p id="decisionText"></p><div class="measure" id="util"></div><small id="utilLabel"></small><p id="reverse"></p><p id="status"></p></section>
 <section class="card"><div class="tag">San Jose to Seoul</div><h2>Forecast traffic demand</h2><div class="measure" id="load"></div><div id="equation" class="sub"></div>
 <svg id="chart" role="img" aria-label="Monthly forecast load with selected capacity planning limit" viewBox="0 0 540 170"><path d="M44 12 V137 H526" stroke="#b7c2bb" fill="none"/><text x="3" y="19" id="max" class="axis"></text><text x="23" y="141" class="axis">0</text><text x="43" y="162" class="axis">Jan 2027</text><text x="462" y="162" class="axis">Dec 2029</text><path id="threshold" stroke="#9a3827" stroke-dasharray="5 4"/><path id="curve" class="path"/><circle id="dot" r="5" fill="#006b62" stroke="white" stroke-width="2"/></svg><div class="legend"><span class="ink">● Traffic demand</span><span class="limit" id="limitLabel"></span></div></section>
 <section class="card"><h2>Where traffic goes</h2><p class="sub">Three busiest directions by forecast demand in the selected month.</p><div id="top"></div></section><section class="card"><h2>Can traffic still arrive?</h2><p><b id="stranded"></b> Gbps of demand has no route to its destination.</p><div id="lost"></div></section></div>
 <section class="foot"><h2>Check the planning recommendation</h2>
 <details open><summary>Trace the first breach and order date</summary>
-<ol><li>Set <b>Operating condition</b> to <b>One Pacific cable cut</b> and capacity to <b>400 Gbps</b>. The dashed line in the chart marks the planning limit, 90% of capacity during a failure. Demand first exceeds it in July 2027.</li>
-<li>Subtract the assumed 12-month delivery time to get an order date of July 2026. That date is before the forecast starts. By December 2029 the forecast demand requires 749.2 Gbps of installed capacity at the 90% limit.</li>
-<li>Select <b>800 Gbps</b> to test an extra 400 Gbps. Check <b>Planning decision</b> for this direction and <b>Where traffic goes</b> for other busy directions.</li>
+<ol><li>Select <b>One Pacific cable cut</b> and <b>400 Gbps</b>. In July 2027 the forecast from San Jose to Seoul first exceeds the 360 Gbps failure limit (90% of 400).</li>
+<li>Work back 12 months from the breach. The July 2026 order deadline was already six months past when this fixed January 2027 study begins.</li>
+<li>Select <b>800 Gbps</b>. In December 2029 the forward direction needs 674.3 ÷ 0.90 = 749.2 Gbps, while the reverse carries 241.4 Gbps. One duplex 400 Gbps increment provides 800 Gbps each way. Forward demand then uses 84.3% of capacity, with 45.7 Gbps remaining before the failure limit.</li>
 <li>Choose <b>Seoul site offline</b> and inspect <b>Can traffic still arrive?</b> Affected demand needs a reachable destination or alternative path.</li></ol></details>
-<details><summary>Read the inputs and validation evidence</summary><p>The Pacific network, demand growth, purchase increments and lead times are synthetic planning inputs. The separate Abilene exercise reconstructs 132 archived routes from published topology and weights. Applying a modeled Chicago–Indianapolis cut with the same archived demand changes 40 routes and raises Washington → Atlanta from 0.392 to 1.498 Gbps. The local TCP replay adds independent receiver counts under controlled flow mixes. On a held-out branch, equal-split routing predicted 703 kB, the receiver counted 151 kB, and class-specific routing predicted 168 kB.</p></details>
-<details><summary>Run a custom scenario in the planner</summary><p>This page contains 144 monthly snapshots for four fixed operating conditions. Use the planner application to edit topology, select additional failure cases, evaluate service demand, or export the quarterly capacity plan. The source includes the operating instructions.</p></details></section><div id="downloads" class="actions"></div></main>
+<details><summary>See where the data comes from</summary>
+<p><b>Pacific study.</b> The scenario author specified 12 sites, 24 physical circuits and 21 directed city-pair rates. The generator splits each rate across five services, yielding 105 demand rows. For example, Seattle → Tokyo starts at 96 Gbps. Media streaming accounts for 55%, giving one row of 52.8 Gbps. Service growth rates, purchase increments and lead times come from the scenario configuration. <a href="https://github.com/Karan240997/backbone-what-if-planner/blob/main/gen/demo.py">Starting rows</a> · <a href="https://github.com/Karan240997/backbone-what-if-planner/blob/main/scenarios/demo.yaml">Growth and policy</a></p>
+<p><b>Coincident demand.</b> Each modeled month routes all 105 projected rows at once. This stress case assumes regional busy periods overlap. Different US, European and Asian peak hours could reduce the highest simultaneous load. An operator can test that by routing demand from matching timestamps before selecting the busiest interval.</p>
+<p><b>Archive illustration.</b> The <a href="https://www.cs.utexas.edu/~yzhang/research/AbileneTM/">public Internet2 Abilene archive</a> supplies a separate March 2004 week of traffic matrices at five-minute intervals. The engine matched the published route fractions for 132 inter-router pairs. Both calculations use the same archived demand and forwarding assumptions. Independent interface counters would be needed to test traffic prediction error.</p>
+<p><b>Laboratory illustration.</b> In a separate one-machine loopback experiment, local TCP receivers count application bytes. In the held-out run, one receiver counted 151 kB. Equal splitting predicted 703 kB and the class-aware policy predicted 168 kB. The interactive calibration example in the full app uses rates defined in code. These illustrations evaluate specific modeling choices. <a href="https://github.com/Karan240997/backbone-what-if-planner/blob/main/docs/standards-and-evidence.md">Evidence methods</a></p>
+</details>
+<details><summary>Run a custom scenario in the planner</summary><p>This page contains 144 monthly snapshots for four fixed operating conditions. Use the planner application to edit topology, select additional failure cases, evaluate service demand, or export the quarterly capacity plan. The source includes the operating instructions.</p></details></section><nav id="downloads" class="actions" aria-label="Project links"><a href="https://github.com/Karan240997/backbone-what-if-planner">Project repository</a> <a href="https://karan240997.github.io/backbone-what-if-planner/Backbone_Planner_Demo.mp4" id="walkthrough">Watch the recorded walkthrough (1 min 42 sec)</a></nav></main>
 <script>
 // Month-level routes and loads are calculated by the shared engine at build time.
 const data=/*BRIEFING_JSON*/null;
 const get=id=>document.getElementById(id),fmt=(n,d=1)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}),put=(id,v)=>{get(id).textContent=v},rows=(id,list)=>{get(id).replaceChildren(...list.map(([k,v])=>{const row=document.createElement("div"),a=document.createElement("span"),b=document.createElement("b");row.className="row";a.textContent=k;b.textContent=fmt(v)+" Gbps";row.append(a,b);return row}))};
 let c=get("case");data.cases.forEach((s,i)=>c.add(new Option(s.name,i)));c.value="1";
-// This toggle sizes a directed link. It leaves the saved routes and demand fixed.
+// The two directions share an installed line rate. Routing and offered demand stay fixed.
 function render() {
   const scenario = data.cases[Number(c.value)];
   const monthIndex = Number(get("month").value);
@@ -32,7 +37,10 @@ function render() {
   const baseline = data.cases[0].frames[monthIndex];
   const capacity = Number(document.querySelector("input[name=cap]:checked").value);
   const limit = capacity * scenario.limit;
-  const margin = limit - frame.load;
+  const forwardDrives = frame.load >= frame.reverse_load;
+  const drivingDirection = forwardDrives ? "San Jose to Seoul" : "Seoul to San Jose";
+  const peakLoad = Math.max(frame.load, frame.reverse_load);
+  const margin = limit - peakLoad;
   const month = monthLabel(frame.month);
   put("date", month);
   get("month").setAttribute("aria-valuetext", month);
@@ -44,22 +52,33 @@ function render() {
     : "This direction is offline.");
   put("limitLabel", fmt(scenario.limit * 100, 0) + "% limit · " + fmt(limit, 0) + " Gbps");
 
-  if (frame.active) {
-    put("decision", margin < 0 ? "More capacity needed" : "Demand fits within the limit");
-    put("decisionText", "In " + month + ", demand from San Jose to Seoul is " +
+  if (frame.active && frame.reverse_active) {
+    put("decision", margin < 0 ? "More capacity needed" : "Both directions fit");
+    put("decisionText", "In " + month + ", demand from " + drivingDirection + " is " +
       fmt(Math.abs(margin)) + " Gbps " + (margin < 0 ? "above" : "below") +
       " the " + fmt(limit, 0) + " Gbps planning limit.");
-    put("util", fmt(100 * frame.load / capacity) + "%");
-    put("utilLabel", "Forecast demand as a share of installed capacity (" + fmt(capacity, 0) + " Gbps)");
-    const first = scenario.frames.find(snapshot => snapshot.active && snapshot.load > limit);
-    put("status", first
-      ? "Demand first exceeds the limit in " + monthLabel(first.month) + "."
-      : "Demand stays within the limit for all 36 modeled months.");
+    put("util", fmt(100 * peakLoad / capacity) + "%");
+    put("utilLabel", "Forecast demand on the busier direction as a share of its " + fmt(capacity, 0) + " Gbps line rate");
+    put("reverse", "San Jose → Seoul: " + fmt(frame.load) + " Gbps. Seoul → San Jose: " + fmt(frame.reverse_load) + " Gbps.");
+    const first = scenario.frames.find(snapshot => snapshot.active && snapshot.reverse_active &&
+      Math.max(snapshot.load, snapshot.reverse_load) > limit);
+    if (first) {
+      const order = new Date(first.month + "-01T12:00:00Z");
+      order.setUTCMonth(order.getUTCMonth() - data.subsea_lead_months);
+      const orderMonth = order.toISOString().slice(0, 7);
+      const missed = orderMonth < scenario.frames[0].month
+        ? " The assumed order deadline had already passed at the start of this study." : "";
+      put("status", "First breach: " + monthLabel(first.month) + ". Order by " + monthLabel(orderMonth) +
+        " for a " + data.subsea_lead_months + "-month delivery." + missed);
+    } else {
+      put("status", "Both directions stay within the limit for all 36 modeled months in this case.");
+    }
   } else {
     put("decision", "Restore a path");
     put("decisionText", "The link from San Jose to Seoul is offline. Traffic needs another route or a reachable destination.");
     put("util", "Offline");
-    put("utilLabel", "San Jose to Seoul");
+    put("utilLabel", "San Jose–Seoul circuit");
+    put("reverse", "");
     put("status", "Check the surviving routes and the demand that cannot reach its destination below.");
   }
 
@@ -89,5 +108,11 @@ function monthLabel(value) {
   });
 }
 document.querySelectorAll("input,select").forEach(n=>n.addEventListener("input",render));render();
-if(/*HOSTED_DOWNLOADS*/false){for(const [name,href] of [["Download the planner source","Backbone_Planner_Complete.zip"],["Watch the planner walkthrough","Backbone_Planner_Demo.mp4"]]){let a=document.createElement("a");a.href=href;a.textContent=name;get("downloads").append(a);}}
+if (/*HOSTED_DOWNLOADS*/false) {
+  const sourceLink = document.createElement("a");
+  sourceLink.href = "Backbone_Planner_Complete.zip";
+  sourceLink.textContent = "Download the planner source";
+  get("downloads").append(sourceLink);
+  get("walkthrough").href = "Backbone_Planner_Demo.mp4";
+}
 </script></body></html>

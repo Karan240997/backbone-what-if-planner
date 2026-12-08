@@ -31,13 +31,23 @@ class Walkthrough:
         if self.frames is not None:
             self.frames.mkdir(parents=True, exist_ok=True)
             path = self.frames / f"step-{len(self.cards):02}.png"
-            page.screenshot(path=path, animations="disabled", caret="hide")
+            page.screenshot(
+                path=path,
+                animations="disabled",
+                caret="hide",
+                style=".toast { visibility: hidden !important; }",
+            )
             self.cards.append(
                 {"file": str(path.resolve()), "title": title, "caption": caption, "seconds": seconds}
             )
         if screenshot is not None and self.screenshots is not None:
             self.screenshots.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=self.screenshots / screenshot, animations="disabled", caret="hide")
+            page.screenshot(
+                path=self.screenshots / screenshot,
+                animations="disabled",
+                caret="hide",
+                style=".toast { visibility: hidden !important; }",
+            )
 
     def main(self, browser: Browser, *, expanded: bool) -> dict:
         page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
@@ -46,20 +56,28 @@ class Walkthrough:
         page.on("pageerror", lambda error: errors.append(str(error)))
 
         with page.expect_response(
-            lambda response: response.url.partition("?")[0].endswith("/api/baseline/run")
+            lambda response: response.request.method == "POST"
+            and response.url.partition("?")[0].endswith("/api/scenarios/baseline/runs")
         ) as response:
             page.goto(self.base, wait_until="domcontentloaded")
         baseline = _json(response.value)
+        assert baseline["summary"]["failure_count"] == 39
+        assert baseline["failure_equivalence"]["distinct_count"] == 33
+        assert len(baseline["failure_equivalence"]["alias_groups"]) == 6
         expect(page.get_by_role("heading", name="Backbone What-If Planner", exact=True)).to_be_visible()
         expect(page.get_by_text("12 sites · 48 directed links", exact=True)).to_be_visible()
         expect(page.get_by_role("button", name="Case snapshot", exact=True)).to_be_visible()
         self.capture(
             page,
             "Start with a capacity decision",
-            "The synthetic three-region backbone models what can fit during normal operation and failures.",
+            "The configured 12-site network tests how much demand fits during normal operation and failures.",
             7,
             "baseline.png",
         )
+        for circuit in ("PAC-SEA-NRT", "PAC-SJC-ICN"):
+            cable = page.get_by_role("button", name=re.compile(rf"circuit {circuit}$"))
+            stroke = cable.locator(".link-stroke").get_attribute("d")
+            assert stroke and stroke.count("M") == 1, f"{circuit} crosses the map seam"
         _check_case_snapshot(page)
         self.capture(
             page,
@@ -87,7 +105,6 @@ class Walkthrough:
                 "Translate results into a quarterly plan",
                 "Order-by dates combine the first forecast breach with each circuit’s planning lead time.",
                 8,
-                "quarterly-report.png",
             )
 
         request = _check_request(page, expanded=expanded)
@@ -96,8 +113,32 @@ class Walkthrough:
             "Evaluate a service launch request",
             "An added 400 Gbps from Seattle to Tokyo exceeds planning limits. Trace the affected links.",
             10,
-            "request.png",
         )
+        if self.screenshots is not None:
+            grid = page.locator(".request-grid")
+            end = (
+                page.locator("section")
+                .filter(has=page.get_by_role("heading", name="Affected capacity plan"))
+                .last
+            )
+            assert request["run"]["summary"]["failure_count"] == 1
+            assert request["run"]["summary"]["overloaded_links"] == 4
+            assert request["run"]["summary"]["total_upgrade_gbps"] == 2300
+            page.evaluate("window.scrollTo(0, 0)")
+            start_box, end_box = grid.bounding_box(), end.bounding_box()
+            assert start_box and end_box
+            page.screenshot(
+                path=self.screenshots / "request.png",
+                full_page=True,
+                clip={
+                    "x": start_box["x"],
+                    "y": start_box["y"],
+                    "width": start_box["width"],
+                    "height": end_box["y"] + end_box["height"] - start_box["y"],
+                },
+                animations="disabled",
+                style=".toast { visibility: hidden !important; }",
+            )
         launch_added = self.expanded_evidence(page) if expanded else None
         self.analytics_and_scale(page, expanded=expanded)
         fitted_required = _check_fitted_sizing(page, self.base) if expanded else None
@@ -134,6 +175,26 @@ class Walkthrough:
             "scenario-examples.png",
         )
 
+        if self.screenshots is not None:
+            page.get_by_role("button", name="Load cable outage", exact=True).click()
+            run = _start_run(page, self.base)
+            assert run["summary"]["total_upgrade_gbps"] == 800
+            expect(page.get_by_label("Failure snapshot")).to_have_value("trans-pacific-single")
+            expect(page.get_by_label("Snapshot month")).to_have_value("35")
+            expect(page.get_by_label("Selected direction traffic")).to_contain_text("674.3")
+            page.mouse.move(0, 0)
+            page.locator(".map-panel").screenshot(
+                path=self.screenshots / "pacific-case.png",
+                animations="disabled",
+                style=".toast { visibility: hidden !important; }",
+            )
+            page.get_by_role("button", name="Quarterly report", exact=True).click()
+            page.locator(".quarter-report").screenshot(
+                path=self.screenshots / "quarterly-report.png",
+                animations="disabled",
+                style=".toast { visibility: hidden !important; }",
+            )
+            _navigate(page, "Scenario examples")
         page.get_by_role("button", name="Load 48-hour launch test", exact=True).click()
         expect(
             page.get_by_role("heading", name="48-hour software update launch", exact=True)
@@ -190,7 +251,7 @@ class Walkthrough:
         forecast = _json(response.value)
         assert forecast["history"] and forecast["backtests"]
         assert all(point["p90_gbps"] >= point["p50_gbps"] for point in forecast["forecast"])
-        expect(page.get_by_role("img", name=re.compile("Observed"))).to_be_visible()
+        expect(page.get_by_role("img", name=re.compile("Generated weekly history"))).to_be_visible()
         if expanded:
             with page.expect_response(
                 lambda response: "/api/forecasts/long-horizon?" in response.url
@@ -208,7 +269,7 @@ class Walkthrough:
         with page.expect_response(lambda response: "/api/telemetry/series?" in response.url) as response:
             _navigate(page, "Telemetry")
         telemetry = _json(response.value)
-        assert len(telemetry["series"]) == 100
+        assert len(telemetry["series"]) == len({row["id"] for row in telemetry["series"]}) == 48
         assert 0 <= telemetry["scoring"]["precision"] <= 1
         assert 0 <= telemetry["scoring"]["recall"] <= 1
         expect(page.get_by_role("img", name=re.compile("Utilization heatmap"))).to_be_visible()
@@ -221,7 +282,7 @@ class Walkthrough:
         calibration = _json(response.value)
         assert calibration["calibrated_median_error"] <= calibration["median_error"]
         assert calibration["outage_replay"]
-        expect(page.get_by_role("img", name=re.compile("Measured traffic"))).to_be_visible()
+        expect(page.get_by_role("img", name=re.compile("Fixture rates versus modeled"))).to_be_visible()
 
         with page.expect_response(
             lambda response: response.url.endswith("/api/topologies/scale-1000")
@@ -231,6 +292,15 @@ class Walkthrough:
         assert len(scale["sites"]) == 1000 and len(scale["links"]) == 4012
         expect(page.get_by_role("img", name=re.compile(r"Schematic of (1,000|1000) sites"))).to_be_visible()
         expect(page.get_by_role("row").filter(has_text="2,681")).to_be_visible()
+        dense = page.request.get(f"{self.base}/api/benchmarks").json()["dense_demand"]
+        measurement = next(
+            row for row in dense["runs"] if row["sites"] == 250 and row["demand_pairs"] == 2000
+        )
+        assert measurement["failure_cases"] == 681
+        dense_row = page.get_by_role("row").filter(has=page.get_by_role("cell", name="2,000", exact=True))
+        expect(dense_row.get_by_role("cell", name=dense["cpu"], exact=True)).to_be_visible()
+        expect(dense_row.get_by_role("cell", name="681", exact=True)).to_be_visible()
+
         self.capture(
             page,
             "Review the measured scale",
@@ -287,10 +357,14 @@ def _edit_and_run(page: Page, base: str) -> tuple[dict, str]:
         lambda response: response.request.method == "PATCH" and response.url.endswith("/edits")
     ) as response:
         page.get_by_role("button", name="Save link edit", exact=True).click()
-    scenario = _json(response.value)["id"]
+    changed = _json(response.value)
+    scenario = changed["id"]
+    saved = {row["id"]: row.get("capacity_gbps") for row in changed["edits"]["links"]}
+    reverse = "PAC-SJC-ICN-R"
+    assert saved[SURVIVOR] == saved[reverse] == 800
     run = _start_run(page, base)
     assert run["scenario_id"] == scenario
-    assert _capacity(run, SURVIVOR)["capacity_gbps"] == 800
+    assert _capacity(run, SURVIVOR)["capacity_gbps"] == _capacity(run, reverse)["capacity_gbps"] == 800
     return run, scenario
 
 
@@ -336,6 +410,21 @@ def _check_quarterly_export(page: Page, frames: Path | None, run: dict) -> None:
     assert {row["quarter"]: float(row["recommended_add_gbps"]) for row in rows} == dict(expected), rows
     assert all(row["run_id"] == run["id"] for row in rows)
     assert isclose(sum(expected.values()), run["summary"]["total_upgrade_gbps"])
+
+    with page.expect_download() as downloaded:
+        page.get_by_role("button", name="Circuit orders CSV", exact=True).click()
+    with downloaded.value.path().open(newline="", encoding="utf-8-sig") as export:
+        circuits = list(csv.DictReader(export))
+    orders = {row["physical_id"]: row for row in run["circuit_procurement"]["orders"]}
+    assert orders and not run["circuit_procurement"]["inventory_review"]
+    assert len(circuits) == len(orders) and all(row["run_id"] == run["id"] for row in circuits)
+    assert {row["physical_id"] for row in circuits} == set(orders)
+    for row in circuits:
+        order = orders[row["physical_id"]]
+        assert row["order_by"] == order["order_by"]
+        assert float(row["add_gbps_each_way"]) == order["add_gbps_each_way"]
+        assert float(row["target_gbps_each_way"]) == order["target_gbps_each_way"]
+
     page.evaluate("() => { window.__qaPrint = 0; window.print = () => { window.__qaPrint += 1; }; }")
     page.get_by_role("button", name="Print / save PDF", exact=True).click()
     assert page.evaluate("window.__qaPrint") == 1
@@ -350,7 +439,9 @@ def _check_quarterly_export(page: Page, frames: Path | None, run: dict) -> None:
 
 
 def _check_request(page: Page, *, expanded: bool) -> dict:
-    _navigate(page, "Request mode")
+    # Load the documented preset on the original inventory, independently of the earlier upgrade branch.
+    _navigate(page, "Scenario examples")
+    page.get_by_role("button", name="Load streaming request", exact=True).click()
     if expanded:
         form = page.get_by_label("Plain-English demand request", exact=True)
         form.fill(REQUEST_SENTENCE)
@@ -374,6 +465,17 @@ def _check_request(page: Page, *, expanded: bool) -> dict:
     ) as response:
         page.get_by_role("button", name="Evaluate request", exact=True).click()
     decision = _json(response.value)
+    payload = response.value.request.post_data_json
+    assert (payload["source"], payload["target"], payload["service"], payload["extra_gbps"]) == (
+        "SEA",
+        "NRT",
+        "media-streaming",
+        400,
+    )
+    assert payload["failure_sets"] == ["trans-pacific-single"] and payload["start_month"].startswith(
+        "2027-07"
+    )
+    assert payload["horizon_months"] == 36 and payload["growth_case"] == "expected"
     assert decision["fits"] is False and decision["affected_links"], decision
     assert decision["additional_stranded_gbps"] == 0
     expect(page.get_by_text("Does not fit as requested", exact=True)).to_be_visible()

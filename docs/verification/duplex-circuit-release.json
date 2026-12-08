@@ -1,0 +1,69 @@
+{
+  "release": "1.0.0 duplex circuit reports",
+  "verified_on": "2026-12-08",
+  "passes": [
+    {
+      "database": "PostgreSQL",
+      "passed": 94,
+      "skipped": 0,
+      "engine_coverage_pct": 95.5,
+      "api_result_count": 24,
+      "queue_survived_recreation": true
+    },
+    {
+      "database": "SQLite",
+      "passed": 91,
+      "skipped": 3,
+      "engine_coverage_pct": 95.5,
+      "api_result_count": 24,
+      "queue_survived_recreation": true
+    },
+    {
+      "database": "SQLite",
+      "passed": 91,
+      "skipped": 3,
+      "engine_coverage_pct": 95.5,
+      "api_result_count": 24,
+      "queue_survived_recreation": true
+    }
+  ],
+  "shared_http_results": {
+    "january_load_before_gbps": 324.0,
+    "january_load_after_gbps": 324.0,
+    "capacity_before_gbps": 400,
+    "capacity_after_gbps": 800.0,
+    "peak_before": 1.685730501632002,
+    "peak_after": 0.842865250816001,
+    "required_capacity_gbps": 749.2135562808897,
+    "baseline_exhaustion": "2027-07-01",
+    "baseline_order_by": "2026-07-01",
+    "request_affected_links": 4,
+    "request_stranded_gbps": 0.0,
+    "routing_cost_test_normal_load_before_gbps": 364.20103430321035,
+    "routing_cost_test_normal_load_after_gbps": 674.2922006528008,
+    "seattle_site_outage_stranded_gbps_before_and_after_capacity_edit": 273.0,
+    "scale_sites": 1000,
+    "scale_links": 4012,
+    "override_baseline_matches": true,
+    "fitted_p50_required_gbps": 487.94502470177747,
+    "fitted_p90_stress_required_gbps": 519.385389577111,
+    "parsed_demand_gbps": 400.0,
+    "parser_preview_wrote_no_audit_events": true,
+    "modeled_archive_cut_rerouted_site_pairs": 40,
+    "routed_probes_correlated_to_pac2_incident": 2,
+    "pac2_incident_peak_utilization": 0.9925185085962474
+  },
+  "shared_chromium_results": {
+    "browser_version": "158.0.8127.0",
+    "capacity_delta_gbps": 400,
+    "surviving_peak_before": 1.685730501632002,
+    "surviving_peak_after": 0.842865250816001,
+    "browser_diff_row": "SJC \u2192 ICN PAC-SJC-ICN-F +400 Gbps -84.3 pp -400 Gbps -314.3 Gbps \u2014 n1-links:PAC-SEA-NRT",
+    "request_affected_links": 4,
+    "historical_run_immutable": true,
+    "mobile_navigation": true,
+    "expanded_features": true,
+    "temporary_launch_added_peak_gbps": 325.5,
+    "fitted_p90_stress_required_gbps": 828.3491710722434
+  }
+}

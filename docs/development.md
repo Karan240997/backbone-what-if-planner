@@ -48,7 +48,7 @@ Run `make web-build` to regenerate the assets served by FastAPI. For a separate 
 
 ## Exercise a change
 
-1. **Run the engine in isolation.** Use `uv run --locked python -m planner --failure-set trans-pacific-single` for the synthetic cable cut. Inspect the CLI options with `--help`.
+1. **Run the engine in isolation.** Use `uv run --locked python -m planner --failure-set trans-pacific-single` for the configured Seattle–Tokyo cable cut. Inspect the CLI options with `--help`.
 2. **Check interfaces.** `make lint test typecheck` runs formatting, pytest with engine coverage, mypy and the production frontend build. Install optional analytics with `uv sync --locked --extra analytics` first to exercise those paths. Set `BACKBONE_TEST_POSTGRES_URL` to a disposable test database to run the PostgreSQL suite.
 3. **Check the server boundary.** On a local test instance, `python scripts/verification_api.py --database sqlite --jobs` sends requests over HTTP, creates verification scenarios and reads back their results. For Compose, use `--database postgresql`. The [CI workflow](../.github/workflows/ci.yml) also recreates services while a job is pending.
 4. **Check the operator's view.** Open a saved run after editing its branch. Inspect the old link capacity and compare runs with the same growth and failure settings. [Operator workflow](using-the-planner.md)
@@ -71,3 +71,29 @@ The [figure generator](../scripts/plot_capacity.py) obtains normal and post-cut 
 | An old comparison appears to show the wrong topology | Open `GET /api/runs/{run_id}/topology` for the saved version. Check the growth, start month, horizon, overrides and failure sets on both runs. |
 | A direction has zero load during a failure | Inspect its active status and the affected pairs. A disabled direction cannot carry traffic; a reachable path may exist elsewhere. |
 | The order date is before the first forecast month | Read the first policy breach and the lead time for that link type. The result flags an order that would already have needed to be placed at the beginning of the study. |
+
+## Reproduce the dense benchmark
+
+```bash
+uv run --locked python -m bench.run --sizes 250 --pairs 2000 --workers 4 --snapshots 12 --output /tmp/dense-250.json
+```
+
+The benchmark fixes the graph and demand seed, checks conservation, and compares the two algorithms' output for each named failure. The sweep has one traffic snapshot. A separate cache test changes demand volume across twelve snapshots. Runtime varies with machine and contention. [Recorded workload](../bench/dense-250.json)
+
+## Define another outage
+
+Add a named entry under `failure_sets` in [the scenario file](../scenarios/demo.yaml), then restart the local application so it reloads the catalogue. Use existing physical circuit IDs from the generator. For example, this single event takes the Pacific and Atlantic circuits below out together:
+
+```yaml
+- name: pacific-atlantic-maintenance
+  label: Pacific and Atlantic maintenance
+  kind: explicit
+  fail:
+    physical_links: [PAC-SEA-NRT, ATL-IAD-LHR]
+```
+
+Select the new label under the failure assumptions for a new run, or use `python -m planner --failure-set pacific-atlantic-maintenance`. Old saved runs retain their original inputs and results.
+
+## Walkthrough recording
+
+The [published MP4](https://karan240997.github.io/backbone-what-if-planner/Backbone_Planner_Demo.mp4) records the earlier directional report. The current interactive lab and full app include the duplex circuit view. The screenshot renderer in [verification_video.py](../scripts/verification_video.py) creates captioned frames and a silent video; the archived MP4 also has a narration track.

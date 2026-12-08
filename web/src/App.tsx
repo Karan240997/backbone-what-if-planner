@@ -275,7 +275,7 @@ export default function App() {
           event.preventDefault(); setMenuOpen(false); navigate(id === 'request' ? { view: id, guide: null } : { view: id }); top.current?.scrollIntoView({ block: 'start' });
         }}><Icon size={18} strokeWidth={1.7}/>{label}{location.view === id && <ChevronRight size={14} className="nav-active-arrow"/>}</a>)}
       </div>)}</nav>
-      <div className="sidebar-foot"><span className="sidebar-dot"/> Synthetic planning network</div>
+      <div className="sidebar-foot"><span className="sidebar-dot"/> 12-site Pacific study</div>
     </aside>
     <div className="app-content" ref={top}>
       <header className="topbar">

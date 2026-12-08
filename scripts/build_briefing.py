@@ -28,7 +28,8 @@ CASES = [
         "Check which demand loses its destination even when surviving links have capacity.",
     ),
 ]
-FOCUS = "PAC-SJC-ICN-F"
+FORWARD = "PAC-SJC-ICN-F"
+REVERSE = "PAC-SJC-ICN-R"
 
 
 def records() -> list[dict]:
@@ -45,7 +46,8 @@ def records() -> list[dict]:
         for offset in range(36):
             snap = failure_snapshot(topology, demand, config, inputs, case, offset)
             assert snap is not None
-            focus = snap["links"][FOCUS]
+            focus = snap["links"][FORWARD]
+            reverse = snap["links"][REVERSE]
             active = [v for v in snap["links"].values() if v["active"]]
             busiest = sorted(active, key=lambda v: -v["load_gbps"])[:3]
             # The API reports one demand row per service. The walkthrough groups those rows by site pair.
@@ -57,6 +59,8 @@ def records() -> list[dict]:
                     "month": snap["month"][:7],
                     "load": focus["load_gbps"],
                     "active": focus["active"],
+                    "reverse_load": reverse["load_gbps"],
+                    "reverse_active": reverse["active"],
                     "stranded": snap["stranded_gbps"],
                     "total": snap["total_gbps"],
                     "services": focus["service_loads"],
@@ -77,7 +81,11 @@ def records() -> list[dict]:
 
 
 def build(target: Path) -> None:
-    data = {"cases": records(), "tcp": json.loads((ROOT / "bench/tcp-replay.json").read_text())}
+    data = {
+        "cases": records(),
+        "tcp": json.loads((ROOT / "bench/tcp-replay.json").read_text()),
+        "subsea_lead_months": demo_config()["policy"]["lead_months"]["subsea"],
+    }
     source = (
         (ROOT / "docs/briefing-template.html")
         .read_text()
