@@ -42,16 +42,16 @@ jobs:
       - name: Start PostgreSQL and the packaged application
         run: |
           docker compose config --quiet
-          docker compose up --detach --build db planner
+          docker compose up --detach --wait --wait-timeout 120 --build db planner
       - name: Verify a queued job survives application recreation
         run: |
           receipt="$RUNNER_TEMP/planner-job.json"
           python scripts/verification_api.py --database postgresql --phase enqueue --receipt "$receipt"
-          docker compose up --detach --force-recreate --no-build planner
+          docker compose up --detach --wait --wait-timeout 120 --force-recreate --no-build planner
           python scripts/verification_api.py --database postgresql --phase assert-queued --receipt "$receipt"
-          docker compose up --detach --no-build worker
+          docker compose up --detach --wait --wait-timeout 120 --no-build worker
           python scripts/verification_api.py --database postgresql --phase assert-complete --receipt "$receipt"
-          docker compose up --detach --force-recreate --no-build planner worker
+          docker compose up --detach --wait --wait-timeout 120 --force-recreate --no-build planner worker
           python scripts/verification_api.py --database postgresql --phase after-restart --receipt "$receipt"
       - name: Verify the planning workflow through Compose
         run: python scripts/verification_api.py --database postgresql --jobs

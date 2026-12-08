@@ -7,7 +7,7 @@ import json
 import time
 from math import isclose
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -44,7 +44,8 @@ class Planner:
                 health = self.json("/api/health")
                 if health["status"] == "ok":
                     break
-            except (URLError, TimeoutError, RuntimeError):
+            except (OSError, RuntimeError):
+                # Docker can accept the connection and reset it while the API is starting.
                 pass
             time.sleep(0.3)
         else:
