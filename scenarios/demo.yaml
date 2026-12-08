@@ -17,11 +17,11 @@ growth_cases:
     description: Apply 135% of each service's expected annual growth rate.
     factor: 1.35
   fitted-p50:
-    label: Fitted P50 · synthetic history
-    description: Use monthly median forecasts from the synthetic archive, distributed to site pairs by their starting shares.
+    label: Fitted P50 · generated busy-hour history
+    description: Fit monthly median forecasts to generated regional busy-hour histories and distribute them using starting site-pair shares.
     forecast_percentile: P50
   fitted-p90:
-    label: Fitted P90 stress · synthetic history
+    label: Fitted P90 stress · generated busy-hour history
     description: Apply the origin-region and service P90 forecasts together as a stress case. The network result has no joint percentile.
     forecast_percentile: P90
   streaming-only:

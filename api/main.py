@@ -14,10 +14,13 @@ from threading import Event, Lock, Thread
 from time import perf_counter
 from typing import TYPE_CHECKING, Annotated
 
+import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from planner.forecast.long_horizon import demo_long_forecast
+from pydantic import ValidationError
+from planner.engine import RoutingPlan
+from planner.forecast.long_horizon import ARCHIVE_END, demo_long_forecast
 from planner.forecast.sizing import site_group_totals
 
 from .memos import incident_memo, planning_memo
@@ -25,6 +28,7 @@ from . import jobs
 from .evidence import router as evidence_router
 from .planning import (
     ENGINE_VERSION,
+    PlanningOptionError,
     calculate_run,
     compare_runs,
     demo_config,
@@ -32,6 +36,7 @@ from .planning import (
     edited_topology,
     evaluate_request,
     failure_snapshot,
+    failures_for,
     merge_edits,
     months_between,
     provenance_for,
@@ -41,6 +46,7 @@ from .planning import (
     topology_from_data,
     topology_view,
 )
+from .reporting import circuit_procurement, failure_equivalence, group_outages
 from .request_parser import parse_demand_request
 from .schemas import (
     CreateScenario,
@@ -64,10 +70,6 @@ LOG = logging.getLogger("backbone.api")
 
 def version_id(topology: dict) -> str:
     return "topo-" + stable_hash(topology)
-
-
-def public_run(run: dict) -> dict:
-    return {key: value for key, value in run.items() if key != "request_impact"}
 
 
 @lru_cache(maxsize=10)
@@ -106,6 +108,12 @@ def calibration_data() -> Calibration:
     return demo_calibration()
 
 
+@lru_cache(maxsize=1)
+def _archived_pacific_config() -> dict:
+    path = Path(__file__).resolve().parents[1] / "scenarios" / "archive" / "pacific-baseline-v1.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
 def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> FastAPI:
     store = Store.from_env(db_path)
     web_root = web_dist or Path(os.environ.get("BACKBONE_WEB_DIST", "web/dist"))
@@ -133,7 +141,7 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             if worker is not None:
                 worker.join()
 
-    app = FastAPI(title="Backbone What-If Planner", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Backbone What-If Planner", version="1.0.0", lifespan=lifespan)
     app.include_router(evidence_router)
 
     @app.middleware("http")
@@ -151,8 +159,8 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
                     stats["errors"] += int(status >= 400)
                     stats["request_seconds"] += perf_counter() - started
 
-    @app.exception_handler(ValueError)
-    async def invalid_scenario(_: Request, error: ValueError):
+    @app.exception_handler(PlanningOptionError)
+    async def invalid_options(_: Request, error: PlanningOptionError):
         return JSONResponse({"detail": str(error)}, status_code=422)
 
     def get_version(conn, version: str) -> dict:
@@ -172,6 +180,51 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
         if run is None:
             raise HTTPException(404, f"Run {run_id!r} does not exist.")
         return run
+
+    def replay_inputs(run, topology, archived):
+        # A saved job carries the actual inputs. Older synchronous reports carried
+        # only their fingerprint, which includes even the scenario display labels.
+        def matches(candidate):
+            candidate_demands, candidate_config = candidate
+            if run["inputs"]["growth_case"] not in candidate_config["growth_cases"]:
+                return False
+            fingerprint = provenance_for(
+                topology,
+                run["provenance"]["topology_version"],
+                candidate_demands,
+                candidate_config,
+                run["inputs"],
+            )
+            return fingerprint["input_hash"] == run["provenance"]["input_hash"]
+
+        current = archived if archived is not None else (demands, config)
+        if matches(current):
+            return current
+        if archived is None:
+            previous = (demands, _archived_pacific_config())
+            if matches(previous):
+                return previous
+        return None
+
+    def public_run(run: dict) -> dict:
+        result = {key: value for key, value in run.items() if key != "request_impact"}
+        if "circuit_procurement" in result and "failure_equivalence" in result:
+            return result
+        # Older runs retain the directional rows and exact topology that produced them.
+        version = run["provenance"]["topology_version"]
+        with store.connect() as conn:
+            topology = topology_from_data(get_version(conn, version))
+            archived = jobs.archived_inputs(conn, run["scenario_id"], run["provenance"]["input_hash"])
+        result["circuit_procurement"] = circuit_procurement(topology, run["links"])
+        recovered = replay_inputs(run, topology, archived)
+        if recovered is not None:
+            _, run_config = recovered
+            normal = RoutingPlan(topology)
+            failures = failures_for(topology, run_config, run["failure_sets"])
+            result["failure_equivalence"] = failure_equivalence(
+                group_outages(normal.with_failure(f) for f in failures[1:])
+            )
+        return result
 
     def materialize(scenario_id: str):
         """Read a branch and its immutable base, then apply that copy of the edits in memory."""
@@ -274,7 +327,10 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             scenario = get_scenario(conn, scenario_id, for_update=True)
             base = get_version(conn, scenario["base_version"])
             edits = merge_edits(scenario["edits"], patch)
-            edited_topology(base, edits)
+            try:
+                edited_topology(base, edits)
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from error
             store.save_edits(conn, scenario_id, edits, patch.model_dump(exclude_none=True))
             return {**scenario, "edits": edits}
 
@@ -311,7 +367,7 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             raise HTTPException(404, f"Job {job_id!r} does not exist.")
         return job
 
-    @app.get("/api/baseline/run")
+    @app.get("/api/baseline/run", deprecated=True)
     def baseline_run(
         growth_case: Id = "expected",
         failure_sets: Annotated[list[str] | None, Query()] = None,
@@ -321,15 +377,18 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             str | None, Query(description="JSON object mapping service IDs to annual growth rates.")
         ] = None,
     ):
-        options = RunInput(
-            growth_case=growth_case,
-            failure_sets=[] if failure_sets == ["none"] else failure_sets,
-            horizon_months=horizon_months,
-            start_month=start_month,
-            service_growth={} if service_growth is None else json.loads(service_growth),
-        )
-        scenario, topology = materialize("baseline")
-        return public_run(persist_run(scenario, topology, run_inputs(options, config)))
+        # Legacy query clients encode normal-only as “none” and growth overrides as JSON.
+        try:
+            options = RunInput(
+                growth_case=growth_case,
+                failure_sets=[] if failure_sets == ["none"] else failure_sets,
+                horizon_months=horizon_months,
+                start_month=start_month,
+                service_growth={} if service_growth is None else json.loads(service_growth),
+            )
+        except (json.JSONDecodeError, ValidationError) as error:
+            raise HTTPException(422, str(error)) from error
+        return start_run("baseline", options)
 
     @app.get("/api/runs/{run_id}")
     def run_detail(run_id: Id):
@@ -369,9 +428,6 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             version = run["provenance"]["topology_version"]
             topology = topology_from_data(get_version(conn, version))
             saved_inputs = jobs.archived_inputs(conn, run["scenario_id"], run["provenance"]["input_hash"])
-        # Queued submissions archive the demand and configuration. A synchronous run
-        # without a matching archive can be replayed when today's fingerprint still matches.
-        run_demands, run_config = saved_inputs or (demands, config)
         offset = run["horizon_months"] - 1 if month_offset is None else month_offset
         if episode_id is not None:
             episode = next((item for item in run.get("episodes", ()) if item["id"] == episode_id), None)
@@ -383,10 +439,11 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             if not first <= offset <= last:
                 raise HTTPException(404, "The selected month falls outside the saved episode.")
         elif offset >= run["horizon_months"]:
-            raise ValueError("Choose a month inside the saved planning horizon.")
-        current = provenance_for(topology, version, run_demands, run_config, run["inputs"])
-        if current["input_hash"] != run["provenance"]["input_hash"]:
+            raise HTTPException(422, "Choose a month inside the saved planning horizon.")
+        recovered = replay_inputs(run, topology, saved_inputs)
+        if recovered is None:
             raise HTTPException(409, "This run was produced with an earlier planner or data snapshot.")
+        run_demands, run_config = recovered
         snapshot = failure_snapshot(
             topology, run_demands, run_config, run["inputs"], failure_id, offset, episode_id=episode_id
         )
@@ -408,10 +465,10 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
     def submit_request(request: DemandRequest):
         scenario, topology = materialize(request.scenario_id)
         if request.service not in config["services"]:
-            raise ValueError(f"Unknown service {request.service!r}.")
+            raise HTTPException(422, f"Unknown service {request.service!r}.")
         site_ids = {site.id for site in topology.sites}
         if request.source not in site_ids or request.target not in site_ids:
-            raise ValueError("Choose source and destination sites in the selected topology.")
+            raise HTTPException(422, "Choose source and destination sites in the selected topology.")
         options = RunInput(
             growth_case=request.growth_case,
             failure_sets=request.failure_sets,
@@ -422,7 +479,7 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
         inputs = run_inputs(options, config)
         offset = months_between(inputs["start_month"], request.start_month)
         if not 0 <= offset < inputs["horizon_months"]:
-            raise ValueError("The demand must start within the selected planning horizon.")
+            raise HTTPException(422, "The demand must start within the selected planning horizon.")
         requested = {
             **inputs,
             "additional_demand": request.model_dump(
@@ -448,9 +505,9 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
         advanced: bool = False,
     ):
         if service not in config["services"]:
-            raise ValueError(f"Unknown service {service!r}.")
+            raise HTTPException(422, f"Unknown service {service!r}.")
         if (source is None) != (target is None):
-            raise ValueError("Provide both forecast endpoints to filter a site pair.")
+            raise HTTPException(422, "Provide both forecast endpoints to filter a site pair.")
         selected = [
             demand.gbps
             for demand in demands
@@ -472,19 +529,27 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
     ):
         region = region.upper()
         if service not in config["services"] or region not in {"US", "EU", "APAC"}:
-            raise ValueError("Choose a supported service and one of the US, EU or APAC regions.")
+            raise HTTPException(422, "Choose a supported service and one of the US, EU or APAC regions.")
+        forecast_start = date.fromisoformat(start_month + "-01") if start_month else None
+        if forecast_start is not None and forecast_start <= ARCHIVE_END:
+            raise HTTPException(
+                422, f"Select a forecast month after the archive ending {ARCHIVE_END:%Y-%m}."
+            )
         return demo_long_forecast(
             service,
             region,
             regional_totals.get((service, region), 0.0),
             config["services"][service],
             horizon_months,
-            forecast_start=date.fromisoformat(start_month + "-01") if start_month else None,
+            forecast_start=forecast_start,
         )
 
     @app.get("/api/telemetry/series")
     def telemetry(
-        rows: Annotated[int, Query(ge=1, le=1000)] = 100, periods: Annotated[int, Query(ge=8, le=288)] = 48
+        rows: Annotated[
+            int, Query(ge=1, le=1000, description="Maximum inventory directions to return.")
+        ] = 100,
+        periods: Annotated[int, Query(ge=8, le=288)] = 48,
     ):
         return telemetry_data(rows, periods)
 
@@ -505,7 +570,10 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
         path = Path(__file__).resolve().parents[1] / "bench" / "results.json"
         if not path.is_file():
             raise HTTPException(404, "A benchmark report has not been added to this build.")
-        return json.loads(path.read_text(encoding="utf-8"))
+        report = json.loads(path.read_text(encoding="utf-8"))
+        dense = path.with_name("dense-250.json")
+        report["dense_demand"] = json.loads(dense.read_text(encoding="utf-8"))
+        return report
 
     @app.get("/api/health")
     def health():

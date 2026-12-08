@@ -29,6 +29,7 @@ from planner.forecast.sizing import FittedDemandProjection, fitted_projection, f
 from planner.growth import LaunchWindow, launch_window, project_demands
 
 from .episodes import EPSILON, LaunchSnapshot, case_severity, launch_report, limit_for
+from .reporting import circuit_procurement, failure_equivalence, group_outages
 from .schemas import RunInput, ScenarioEdits
 
 ENGINE_VERSION = "ecmp-v2"
@@ -124,25 +125,35 @@ def edited_topology(base: dict, edits: dict) -> Topology:
     return topology_from_data({"sites": sites.values(), "links": links.values()})
 
 
+class PlanningOptionError(ValueError):
+    """The caller selected an option outside the configured planning catalogue."""
+
+
 def run_inputs(options: RunInput, config: dict) -> dict:
     if options.growth_case not in config["growth_cases"]:
-        raise ValueError(f"Unknown growth case {options.growth_case!r}.")
+        raise PlanningOptionError(f"Unknown growth case {options.growth_case!r}.")
     names = {spec["name"] for spec in config["failure_sets"]}
     requested = config["default_failure_sets"] if options.failure_sets is None else options.failure_sets
     unknown = set(requested) - names
+    if unknown and options.failure_sets is None:
+        raise ValueError("Configured default failure sets are missing from the catalogue.")
     if unknown:
-        raise ValueError(f"Unknown failure sets: {', '.join(sorted(unknown))}.")
+        raise PlanningOptionError(f"Unknown failure sets: {', '.join(sorted(unknown))}.")
     unknown_services = options.service_growth.keys() - config["services"].keys()
     if unknown_services:
-        raise ValueError(f"Unknown growth override services: {', '.join(sorted(unknown_services))}.")
+        raise PlanningOptionError(
+            f"Unknown growth override services: {', '.join(sorted(unknown_services))}."
+        )
     percentile = config["growth_cases"][options.growth_case].get("forecast_percentile")
     if percentile is not None:
         fitted_source(percentile)
         if options.service_growth:
-            raise ValueError("Choose a configured growth case to override declared service growth rates.")
+            raise PlanningOptionError(
+                "Choose a configured growth case to override declared service growth rates."
+            )
     start = options.start_month or config["start_month"]
     if start < config["start_month"]:
-        raise ValueError(f"Start month must be {config['start_month']} or later.")
+        raise PlanningOptionError(f"Start month must be {config['start_month']} or later.")
     return {
         "growth_case": options.growth_case,
         "failure_sets": sorted(set(requested)),
@@ -458,7 +469,9 @@ def calculate_run(
     failures = failures_for(topology, config, inputs["failure_sets"])
     policy = routing_policy(config)
     normal = RoutingPlan(topology, failures[0], policy)
-    prepared = (normal, *(normal.with_failure(failure) for failure in failures[1:]))
+    outage_groups = group_outages(normal.with_failure(failure) for failure in failures[1:])
+    # Keep named aliases selectable for replay but simulate each distinct outage once per month.
+    prepared = (normal, *(group[0] for group in outage_groups))
     monthly_cases = []
     site_regions = {site.id: site.region for site in topology.sites}
     fitted = _fitted_for(demands, site_regions, config, inputs)
@@ -533,6 +546,8 @@ def calculate_run(
         "failures": failure_labels,
         "inputs": inputs,
         "quarterly_upgrades": _quarterly_rollup(link_rows),
+        "circuit_procurement": circuit_procurement(topology, link_rows),
+        "failure_equivalence": failure_equivalence(outage_groups),
         "episodes": episodes,
         **({"demand_forecast": fitted.metadata} if fitted is not None else {}),
         "request_impact": _request_impact(prepared, monthly_cases, inputs, limits, launch_snapshots),

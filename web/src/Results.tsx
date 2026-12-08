@@ -12,8 +12,8 @@ export function RunMetrics({ run, diff }: { run?: Run; diff?: Diff }) {
   const entries = [
     { icon: RadioTower, label: 'Overloaded links', value: summary && number(summary.overloaded_links), delta: diff?.summary.overloaded_links, unit: '', tone: 'red' },
     { icon: Unplug, label: 'Stranded demand', value: summary && number(summary.stranded_gbps), delta: diff?.summary.stranded_gbps, unit: 'Gbps', tone: 'orange' },
-    { icon: Route, label: 'Recommended capacity', value: summary && number(summary.total_upgrade_gbps), delta: diff?.summary.total_upgrade_gbps, unit: 'Gbps', tone: 'teal' },
-    { icon: GitCompareArrows, label: 'Failure cases tested', value: summary && number(summary.failure_count), delta: undefined, unit: '', tone: 'blue' },
+    { icon: Route, label: 'Directional additions', value: summary && number(summary.total_upgrade_gbps), delta: diff?.summary.total_upgrade_gbps, unit: 'Gbps', tone: 'teal' },
+    { icon: GitCompareArrows, label: run?.failure_equivalence ? 'Distinct outages' : 'Named failures', value: summary && number(run?.failure_equivalence?.distinct_count ?? summary.failure_count), delta: undefined, unit: run?.failure_equivalence && summary ? `/ ${summary.failure_count} named` : '', tone: 'blue' },
   ];
   return <div className="metrics-grid">{entries.map(({ icon: Icon, label, value, delta, unit, tone }) => (
     <div className="panel metric" key={label}>

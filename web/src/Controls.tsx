@@ -15,6 +15,7 @@ export function SimulationFields({ config, options, onChange, showRunStart }: { 
     <label className="field"><span>Demand growth</span><select value={options.growth_case} onChange={event => onChange({ ...options, growth_case: event.target.value })}>
       {(config?.growth_cases ?? [{ id: 'expected', label: 'Expected growth' }]).map(value => <option key={value.id} value={value.id}>{value.label}</option>)}
     </select>{growth?.description && <small className="configuration-note">{growth.description}</small>}</label>
+    <p className="configuration-note">Each month places all regions’ demand on the network together. Regional busy hours can occur at different UTC times.</p>
     {overrides.length > 0 && <div className="configuration-note override-note"><p><strong>Annual service overrides</strong></p><ul>{overrides.map(([service, rate]) => <li key={service}>{title(service)} {percent(rate)}</li>)}</ul><button type="button" className="text-button" onClick={() => onChange({ ...options, service_growth: undefined })}>Clear overrides</button></div>}
     {showRunStart && <label className="field"><span>Run start month</span><input type="month" min={config?.start_month} value={options.start_month ?? config?.start_month ?? ''} onChange={event => onChange({ ...options, start_month: event.target.value || undefined })}/></label>}
     <fieldset className="field horizon-field"><legend>Planning horizon</legend><div className="segment horizon">
@@ -79,6 +80,10 @@ export function TopologyEditor({ topology, selected, onClose, onSave }: { topolo
   const [submitting, setSubmitting] = useState(false);
   const [invalid, setInvalid] = useState('');
   const link = topology.links.find(value => value.id === linkId);
+  const members = link?.physical_id ? topology.links.filter(item => item.physical_id === link.physical_id) : [];
+  const reverse = members.length === 2 && link
+    ? members.find(item => item.source === link.target && item.target === link.source && item.kind === link.kind)
+    : undefined;
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -87,13 +92,21 @@ export function TopologyEditor({ topology, selected, onClose, onSave }: { topolo
     let edits: Edits;
     setInvalid('');
     if (tab === 'edit' && link) {
-      edits = { links: [{ id: link.id, capacity_gbps: numeric('capacity'), cost: numeric('cost'), enabled: data.has('enabled') }] };
+      const capacity = numeric('capacity');
+      const updatedLinks: NonNullable<Edits['links']> = [
+        { id: link.id, capacity_gbps: capacity, cost: numeric('cost'), enabled: data.has('enabled') },
+      ];
+      if (reverse && data.has('bothDirections') && capacity !== reverse.capacity_gbps) {
+        updatedLinks.push({ id: reverse.id, capacity_gbps: capacity });
+      }
+      edits = { links: updatedLinks };
     } else if (tab === 'link') {
       const source = string('source');
       const target = string('target');
       const id = string('id');
       if (source === target) { setInvalid('Choose two different sites.'); return; }
-      const add: Link = { id, source, target, capacity_gbps: numeric('capacity'), cost: numeric('cost'), kind: string('kind'), physical_id: id, srlgs: [], enabled: true, latency_ms: numeric('latency') };
+      const groups = [...new Set(string('srlgs').split(',').map(name => name.trim()).filter(Boolean))];
+      const add: Link = { id, source, target, capacity_gbps: numeric('capacity'), cost: numeric('cost'), kind: string('kind'), physical_id: id, srlgs: groups, enabled: true, latency_ms: numeric('latency') };
       edits = { add_links: data.has('reverse') ? [add, { ...add, source: target, target: source, id: `${id}-REV` }] : [add] };
     } else {
       const add: Site = { id: string('id'), name: string('name'), region: string('region'), lat: numeric('latitude'), lon: numeric('longitude'), timezone: string('timezone'), role: string('role') };
@@ -117,14 +130,18 @@ export function TopologyEditor({ topology, selected, onClose, onSave }: { topolo
       {tab === 'edit' && <>
         <label className="field"><span>Directed link</span><select aria-label="Edit link" value={linkId} onChange={event => setLinkId(event.target.value)}>{topology.links.map(item => <option key={item.id} value={item.id}>{item.id} · {item.source} → {item.target}</option>)}</select></label>
         {link && <><div className="form-grid"><label className="field"><span>Capacity (Gbps)</span><input key={link.id} name="capacity" type="number" required min="0.001" step="any" defaultValue={link.capacity_gbps}/></label><label className="field"><span>Routing cost</span><input name="cost" type="number" required min="0.001" step="any" defaultValue={link.cost}/></label></div>
+          {reverse && <label className="checkbox-label"><input name="bothDirections" type="checkbox" defaultChecked={link.capacity_gbps === reverse.capacity_gbps}/> Set capacity on both directions of {link.physical_id}</label>}
           <label className="checkbox-label"><input name="enabled" type="checkbox" defaultChecked={link.enabled}/> Link enabled</label>
-          <p className="form-note">Cost controls shortest-path routing. Capacity controls how much traffic the path can carry.</p></>}
+          <p className="form-note">Routing cost and enabled status apply to the selected direction.</p></>}
       </>}
       {tab === 'link' && <>
         <label className="field"><span>Link ID</span><input name="id" required maxLength={60} placeholder="SJC-NRT-NEW"/></label>
         <div className="form-grid">{['source', 'target'].map((name, index) => <label key={name} className="field"><span>{index ? 'Destination site' : 'Source site'}</span><select name={name} defaultValue={topology.sites[index]?.id}>{topology.sites.map(site => <option key={site.id} value={site.id}>{site.id} · {site.name}</option>)}</select></label>)}</div>
         <div className="form-grid"><label className="field"><span>Capacity (Gbps)</span><input name="capacity" type="number" required min="0.001" step="any" defaultValue={400}/></label><label className="field"><span>Routing cost</span><input name="cost" type="number" required min="0.001" step="any" defaultValue={10}/></label></div>
         <div className="form-grid"><label className="field"><span>Link type</span><select name="kind">{['terrestrial', 'subsea', 'peering'].map(kind => <option key={kind} value={kind}>{title(kind)}</option>)}</select></label><label className="field"><span>One-way latency (ms)</span><input name="latency" type="number" required min="0" step="any" defaultValue={10}/></label></div>
+        <p className="form-note">The initial latency is a 10 ms planning assumption. Enter a one-way estimate for the actual route.</p>
+        <label className="field"><span>Fiber groups (optional)</span><input name="srlgs" placeholder="e.g. PAC-2" list="known-fiber-groups"/><small>Separate shared-risk group IDs with commas. Each selected group can fail both directions together.</small></label>
+        <datalist id="known-fiber-groups">{topology.srlgs.map(group => <option key={group.id} value={group.id}/>)}</datalist>
         <label className="checkbox-label"><input name="reverse" type="checkbox" defaultChecked/> Add a reverse direction on the same physical circuit</label>
       </>}
       {tab === 'site' && <>

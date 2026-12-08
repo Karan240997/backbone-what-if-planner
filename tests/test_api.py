@@ -269,3 +269,47 @@ def test_demo_decision_capacity_and_route_are_separate(client: TestClient):
     new = snapshot(route, "normal", 0)
     assert [new[key]["load_gbps"] for key in (link, other)] == pytest.approx([324, 0])
     print("Separate route-cost branch: normal traffic moved 175 -> 324 and 149 -> 0 Gbps.")
+
+
+def test_invalid_planning_options_and_internal_compute_failure_have_distinct_status(tmp_path, monkeypatch):
+    import api.main as main
+
+    def broken_calculation(*args, **kwargs):
+        raise ValueError("internal fixture invariant")
+
+    monkeypatch.setattr(main, "calculate_run", broken_calculation)
+    with TestClient(create_app(tmp_path / "planner.sqlite3"), raise_server_exceptions=False) as client:
+        url = "/api/scenarios/baseline/runs"
+        assert client.post(url, json={"failure_sets": ["unknown"]}).status_code == 422
+        response = client.post(url, json={"horizon_months": 1, "failure_sets": []})
+        assert response.status_code == 500
+        assert "internal fixture invariant" not in response.text
+        assert client.get("/api/forecasts/long-horizon?start_month=2020-01").status_code == 422
+
+
+def test_baseline_post_uses_config_defaults_or_explicit_empty_failure_set(client):
+    url = "/api/scenarios/baseline/runs"
+    default = client.post(url, json={"horizon_months": 1})
+    normal = client.post(url, json={"horizon_months": 1, "failure_sets": []})
+    default.raise_for_status()
+    normal.raise_for_status()
+    assert default.json()["failure_sets"] == sorted(
+        client.get("/api/config").json()["default_failure_sets"]
+    )
+    assert normal.json()["failure_sets"] == []
+    assert normal.json()["summary"]["failure_count"] == 0
+    legacy = client.get("/api/baseline/run?horizon_months=1&failure_sets=none")
+    assert legacy.json()["id"] == normal.json()["id"]
+
+
+def test_prior_pacific_configuration_replays_synchronous_runs(tmp_path: Path, monkeypatch):
+    database = tmp_path / "history.sqlite3"
+    archived = Path(__file__).resolve().parents[1] / "scenarios/archive/pacific-baseline-v1.yaml"
+    with monkeypatch.context() as settings:
+        settings.setenv("BACKBONE_SCENARIO_CONFIG", str(archived))
+        with TestClient(create_app(database)) as old:
+            saved = run_branch(old, "baseline", horizon_months=36)
+    with TestClient(create_app(database)) as current:
+        response = current.get(f"/api/runs/{saved['id']}/failures/trans-pacific-single?month_offset=35")
+        assert response.status_code == 200, response.text
+        assert response.json()["links"]["PAC-SJC-ICN-F"]["load_gbps"] == pytest.approx(674.2922)

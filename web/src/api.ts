@@ -140,7 +140,22 @@ export interface RunJob {
   error: string | null;
 }
 
+export interface CircuitOrder {
+  physical_id: string;
+  link_ids: string[];
+  sizing_link_ids: string[];
+  order_by: string;
+  capacity_gbps_each_way: number;
+  add_gbps_each_way: number;
+  target_gbps_each_way: number;
+}
+
 export interface Run extends Options {
+  circuit_procurement?: {
+    orders: CircuitOrder[];
+    inventory_review: { physical_id: string | null; link_ids: string[]; reason: string }[];
+  };
+  failure_equivalence?: { distinct_count: number; alias_groups: string[][] };
   id: string;
   scenario_id: string;
   status: string;
@@ -300,14 +315,7 @@ async function json<T>(path: string, method = 'GET', body?: unknown): Promise<T>
 export const api = {
   config: () => json<Configuration>('/config'),
   baselineTopology: () => json<Topology>('/topologies/baseline'),
-  baselineRun: (options?: Options) => {
-    if (!options) return json<Run>('/baseline/run');
-    const params = new URLSearchParams({ growth_case: options.growth_case, horizon_months: String(options.horizon_months) });
-    if (options.start_month) params.set('start_month', options.start_month);
-    if (options.service_growth && Object.keys(options.service_growth).length) params.set('service_growth', JSON.stringify(options.service_growth));
-    (options.failure_sets.length ? options.failure_sets : ['none']).forEach(value => params.append('failure_sets', value));
-    return json<Run>(`/baseline/run?${params}`);
-  },
+  baselineRun: (options?: Options) => json<Run>('/scenarios/baseline/runs', 'POST', options ?? {}),
   scenario: (id: string) => json<Scenario>(`/scenarios/${id}`),
   createScenario: (name: string) => json<Scenario>('/scenarios', 'POST', { name, base_version: 'baseline' }),
   topology: (id: string) => json<Topology>(`/scenarios/${id}/topology`),

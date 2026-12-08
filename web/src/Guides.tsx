@@ -21,7 +21,7 @@ export const preparedGuides: Partial<Record<GuideId, PreparedGuide>> = {
   'cable-outage': { title: 'Pacific cable outage', options: cableOptions, failure: 'trans-pacific-single', linkId: comparisonLink },
   'stranded-vs-overloaded': { title: 'Overload and reachability', options: { growth_case: 'high', failure_sets: ['trans-pacific-single', 'n1-sites'], horizon_months: 36 }, failure: 'trans-pacific-single', linkId: comparisonLink },
   'routing-option': { title: 'Routing cost option', options: comparisonOptions, edits: { links: [{ id: comparisonLink, cost: 22 }] }, linkId: comparisonLink },
-  'upgrade-option': { title: 'Capacity upgrade option', options: comparisonOptions, edits: { links: [{ id: comparisonLink, capacity_gbps: 800 }] }, linkId: comparisonLink },
+  'upgrade-option': { title: 'Capacity upgrade option', options: comparisonOptions, edits: { links: [{ id: comparisonLink, capacity_gbps: 800 }, { id: 'PAC-SJC-ICN-R', capacity_gbps: 800 }] }, linkId: comparisonLink },
 };
 
 export function parseGuide(value: string | null): GuideId | null {
@@ -65,7 +65,7 @@ const examples = [
   {
     icon: GitCompareArrows, name: 'Routing cost or capacity',
     question: 'Can we move the load before buying more capacity?',
-    assumptions: 'Use the same three-year expected-growth horizon and single-circuit and shared-fiber sweep for both alternatives.',
+    assumptions: 'Compare a forward routing-cost edit with 800 Gbps each way on the San Jose–Seoul circuit under the same three-year failure study.',
     decision: 'Compare each branch against the original topology. Inspect other links too because a routing weight change can shift the risk elsewhere.',
     actions: [{ id: 'routing-option', label: 'Test routing cost 34 → 22' }, { id: 'upgrade-option', label: 'Test capacity 400 → 800 Gbps' }],
   },
@@ -73,7 +73,7 @@ const examples = [
 
 export function Guides({ prepare, disabled }: { prepare: (id: GuideId) => void; disabled: boolean }) {
   return <>
-    <div className="page-heading"><div><h1>Scenario examples</h1><p>Reproduce common backbone planning decisions on a clean copy of the synthetic network.</p></div></div>
+    <div className="page-heading"><div><h1>Scenario examples</h1><p>Reproduce common backbone planning decisions on a fresh branch of the 12-site Pacific study.</p></div></div>
     <div className="guide-grid">{examples.map(({ icon: Icon, name, question, assumptions, decision, actions }) => <section key={name} className="panel guide-panel">
       <div className="panel-header"><span className="metric-icon teal"><Icon size={19}/></span><div><h2>{name}</h2><p>{question}</p></div></div>
       <dl className="detail-list guide-details"><div><dt>Assumptions</dt><dd>{assumptions}</dd></div><div><dt>Decision</dt><dd>{decision}</dd></div></dl>
