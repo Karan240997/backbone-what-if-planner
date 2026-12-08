@@ -255,5 +255,6 @@
     "sha256": "b2a9e38c82142915a33049533d46d27891d30803e6d619a0da4769ac7662dc8d",
     "verified_against_public_git_blobs": true
   },
-  "evidence_scope": "The original Git tree, ZIP checksum and hosted workflow run ID record the materials and job that produced these measurements."
+  "evidence_scope": "The original Git tree, ZIP checksum and hosted workflow run ID record the materials and job that produced these measurements.",
+  "published_source_commit": "https://github.com/Karan240997/backbone-what-if-planner/commit/a1681ded98e2a4c16256172c6214e4ee1c53afde"
 }

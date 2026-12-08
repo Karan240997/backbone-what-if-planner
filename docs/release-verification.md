@@ -16,6 +16,8 @@ The browser checked the full-duplex edit and CSV, PAC-1 service request, histori
 
 ## Reference application run
 
+The [reference source](https://github.com/Karan240997/backbone-what-if-planner/commit/a1681ded98e2a4c16256172c6214e4ee1c53afde), [container-readiness fix](https://github.com/Karan240997/backbone-what-if-planner/commit/dcf4f01c80602b4774a9d14259048f3363aee233) and [initial application import](https://github.com/Karan240997/backbone-what-if-planner/commit/23968119e2ee53b8f5205dbb23d892a68bb66eba) identify the corresponding revisions in the published history. The recorded archive hashes and workflow run IDs identify the original test inputs and executions.
+
 For the reference application run, three clean runs agreed on all 24 checked HTTP results, browser workflows and TCP replay. PostgreSQL passed 86 tests. Each SQLite run passed 83 and skipped the three PostgreSQL-specific tests. Hosted CI also built the Compose stack and verified that a queued job survived service recreation. [Three-run measurements](verification/reference-application.json) · [Latest CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
 
 ## Earlier container-readiness release

@@ -111,7 +111,8 @@
       "duration_seconds": 107,
       "failure": "ConnectionResetError during initial API readiness polling after the planner container was started.",
       "source_release": "Initial application import",
-      "original_workflow_run_id": 47992041885
+      "original_workflow_run_id": 47992041885,
+      "published_source_commit": "https://github.com/Karan240997/backbone-what-if-planner/commit/23968119e2ee53b8f5205dbb23d892a68bb66eba"
     },
     {
       "conclusion": "success",
@@ -132,9 +133,11 @@
       "normalized_http_fields_matching_native": 24,
       "source_release": "Container-readiness fix",
       "original_workflow_run_id": 47992430644,
-      "original_workflow_job_id": 147227622764
+      "original_workflow_job_id": 147227622764,
+      "published_source_commit": "https://github.com/Karan240997/backbone-what-if-planner/commit/dcf4f01c80602b4774a9d14259048f3363aee233"
     }
   ],
   "implementation_release": "Container-readiness fix",
-  "evidence_scope": "Source and archive checksums and workflow measurements identify the original tested materials."
+  "evidence_scope": "Source and archive checksums and workflow measurements identify the original tested materials.",
+  "published_source_commit": "https://github.com/Karan240997/backbone-what-if-planner/commit/dcf4f01c80602b4774a9d14259048f3363aee233"
 }
