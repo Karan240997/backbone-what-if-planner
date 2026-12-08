@@ -57,7 +57,8 @@ def load(directory: Path, basename: str) -> dict:
 
 def recorded_checks(directory: Path) -> dict:
     text = (directory / "checks.log").read_text(encoding="utf-8")
-    counts = re.search(r"\b(\d+) passed(?:, (\d+) skipped)?[^\n]* in [\d.]+s =", text)
+    # For long runs pytest adds a clock duration, e.g. "71.82s (0:01:11)".
+    counts = re.search(r"\b(\d+) passed(?:, (\d+) skipped)?[^\n]* in [\d.]+s(?: \([^()\n]+\))? =", text)
     coverage = re.search(r"Total coverage: ([\d.]+)%", text)
     assert counts is not None and coverage is not None, f"No completed test report in {directory}"
     assert "All checks passed!" in text and "Success: no issues found" in text and "built in" in text
