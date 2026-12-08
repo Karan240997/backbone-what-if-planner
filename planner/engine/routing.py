@@ -26,7 +26,7 @@ class DestinationRoutes:
 
 
 def _integer_costs(links: Iterable[Link]) -> dict[str, int]:
-    """Scale configured decimal costs to a common integer unit for exact ECMP ties."""
+    """Preserve configured decimal ties, such as 0.1 plus 0.2 versus 0.3."""
     costs = {
         link.id: (int(link.cost), 1)
         if link.cost == int(link.cost)
@@ -54,6 +54,7 @@ class _RoutingGraph:
         for link in topology.links:
             if link.enabled:
                 self.incoming[link.target].append(link)
+            # Failure selectors still resolve circuits that are administratively down.
             if link.physical_id is not None:
                 self.physical[link.physical_id].add(link.id)
             for group in link.srlgs:
@@ -107,6 +108,7 @@ class RoutingPlan:
     def with_failure(self, failure: Failure) -> "RoutingPlan":
         """Derive a failure case that reuses unchanged routes from normal operation."""
         if self.failure != NORMAL:
+            # Restoring an edge from an earlier failure could introduce another shortest route.
             raise ValueError("Failure cases must be derived from the normal routing plan")
         return RoutingPlan(self.topology, failure, self.policy, _baseline=self)
 
@@ -128,6 +130,7 @@ class RoutingPlan:
                 raise ValueError(f"Pinned path from {source!r} ends at {previous!r}, expected {target!r}")
 
     def _shortest_paths(self, target: str, avoid: frozenset[str]) -> DestinationRoutes:
+        """Walk incoming edges from the destination and keep every tied outgoing adjacency."""
         distances = {target: 0}
         queue = [(0, target)]
         next_hops: dict[str, list[Link]] = {}
@@ -153,6 +156,8 @@ class RoutingPlan:
             return None
         fractions: dict[str, float] = {}
         shares = {source: 1.0}
+        # Positive edge costs make every eligible next hop closer to the destination.
+        # Visiting in descending distance order combines upstream shares before splitting again.
         queue = [(-routes.distances[source], source)]
         while queue:
             _, site = heappop(queue)
@@ -193,6 +198,7 @@ class RoutingPlan:
         avoid = self.policy.avoid_kinds.get(traffic_class, frozenset())
         pin = self.policy.pinned_paths.get(key)
         if pin is not None:
+            # A hard pin strands the pair whenever one of its adjacencies is unavailable.
             if any(link not in self.active_links or self._graph.links[link].kind in avoid for link in pin):
                 return None
             return Route(
@@ -207,6 +213,7 @@ class RoutingPlan:
         return self._split(source, target, self._destinations[target_key])
 
     def simulate(self, demands: Iterable[Demand]) -> Simulation:
+        """Accumulate offered load. Delivered demand means reachable, even above line rate."""
         loads: defaultdict[str, defaultdict[str, float]] = defaultdict(lambda: defaultdict(float))
         pairs = []
         for demand in demands:

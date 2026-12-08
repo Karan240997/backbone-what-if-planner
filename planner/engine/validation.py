@@ -43,6 +43,7 @@ def validate_simulation(topology: Topology, simulation: Simulation) -> None:
         if load:
             actual[link.source] += load
             actual[link.target] -= load
+    # A per-site check catches missing transit load even when the pair totals still balance.
     for site in actual.keys() | expected.keys():
         if not isclose(actual[site], expected[site], rel_tol=1e-12, abs_tol=limit):
             raise ValueError(f"Flow conservation failed at {site!r} in {simulation.failure_id!r}.")

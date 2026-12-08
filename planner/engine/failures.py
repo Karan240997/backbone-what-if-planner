@@ -62,6 +62,7 @@ def _block(index: FailureIndex, failure_id: str, block: object) -> Failure:
     if unknown_fields:
         raise ValueError(f"Failure {failure_id!r} has unknown fields: {sorted(unknown_fields)}")
     links = _names(block.get("links", ()), "links")
+    # Prefer the physical circuit when a shorthand ID matches both kinds of asset.
     physical = (links & index.physical_ids) | _names(block.get("physical_links", ()), "physical_links")
     directed = (links - index.physical_ids) | _names(block.get("directed_links", ()), "directed_links")
     srlgs = _names(block.get("srlg", ()), "srlg")
@@ -86,6 +87,7 @@ def _block(index: FailureIndex, failure_id: str, block: object) -> Failure:
 
 def _sweep(index: FailureIndex, kind: object, base: Failure) -> Iterable[Failure]:
     if kind == "each_link":
+        # Sweep one outage per circuit, with standalone directed edges as separate cases.
         for link_id in sorted(index.physical_ids):
             yield replace(
                 base,

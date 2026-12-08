@@ -13,6 +13,7 @@ DEFAULT_LEAD_MONTHS = {"terrestrial": 3, "subsea": 12, "peering": 3}
 
 
 def _shift_month(month: date, months: int, *, preserve_day: bool = False) -> date:
+    """Shift by calendar month and clamp event dates to the destination month's last day."""
     year, month_index = divmod(month.year * 12 + month.month - 1 + months, 12)
     day = min(month.day, monthrange(year, month_index + 1)[1]) if preserve_day else 1
     return date(year, month_index + 1, day)
@@ -64,6 +65,7 @@ def _size_link(
             else:
                 limit = failure_limit
                 failure_peak = utilization if failure_peak is None else max(failure_peak, utilization)
+            # Compare required capacity across cases. A lower load can drive sizing under a stricter limit.
             required = result.load_gbps / limit
             if _exceeds(required, required_capacity):
                 required_capacity = required
@@ -78,6 +80,7 @@ def _size_link(
     if _exceeds(required_capacity, link.capacity_gbps):
         fractional_steps = (required_capacity - link.capacity_gbps) / step
         nearest_step = round(fractional_steps)
+        # Preserve exact hardware increments when floating-point division lands just above an integer.
         growth_steps = (
             nearest_step
             if isclose(fractional_steps, nearest_step, rel_tol=1e-12)
@@ -85,6 +88,7 @@ def _size_link(
         )
     driving_service = None
     if driving_result is not None and driving_failure is not None and driving_result.service_loads:
+        # Compare within the same failure so rerouting alone cannot appear as monthly service growth.
         initial = initial_by_failure[driving_failure].service_loads
         driving_service = max(
             driving_result.service_loads.items(),

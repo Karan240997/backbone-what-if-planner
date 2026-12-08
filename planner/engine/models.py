@@ -26,6 +26,8 @@ class Site:
 
 @dataclass(frozen=True, slots=True)
 class Link:
+    """One forwarding direction, with optional circuit and shared-risk membership."""
+
     id: str
     source: str
     target: str
@@ -70,6 +72,8 @@ class Demand:
 
 @dataclass(frozen=True, slots=True)
 class Topology:
+    """A snapshot with unique directed IDs and consistent physical circuit endpoints."""
+
     sites: tuple[Site, ...]
     links: tuple[Link, ...]
 
@@ -109,6 +113,8 @@ class Failure:
 
 @dataclass(frozen=True, slots=True)
 class Policy:
+    """Link-kind exclusions by traffic class and hard pins by pair and class."""
+
     avoid_kinds: Mapping[str, frozenset[str]] = field(default_factory=dict)
     pinned_paths: Mapping[tuple[str, str, str], tuple[str, ...]] = field(default_factory=dict)
 

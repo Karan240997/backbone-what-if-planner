@@ -102,6 +102,7 @@ def merge_edits(existing: dict, patch: ScenarioEdits) -> dict:
 
 
 def edited_topology(base: dict, edits: dict) -> Topology:
+    """Materialize a branch from a saved topology and validate references after applying edits."""
     sites = {site["id"]: site for site in base["sites"]}
     links = {link["id"]: link for link in base["links"]}
     for site in edits["add_sites"]:
@@ -175,6 +176,7 @@ def failures_for(topology: Topology, config: dict, selected: list[str]) -> tuple
 def provenance_for(
     topology: Topology, version: str, demands: tuple[Demand, ...], config: dict, inputs: dict
 ) -> dict:
+    """Fingerprint the effective inputs used to reuse or reconstruct a planning run."""
     policy = routing_policy(config)
     snapshot = "synthetic-" + stable_hash([asdict(demand) for demand in demands])[:12]
     percentile = config["growth_cases"][inputs["growth_case"]].get("forecast_percentile")
@@ -248,6 +250,7 @@ def _monthly_demands(
                 for demand in planned
             )
     else:
+        # A later planning start still compounds from the configured demand seed month.
         start_offset = months_between(config["start_month"], inputs["start_month"])
         months_elapsed = start_offset + index
         case = config["growth_cases"][inputs["growth_case"]]
@@ -258,6 +261,7 @@ def _monthly_demands(
         planned = project_demands(
             demands, rates, case.get("region_rates", {}), site_regions, months_elapsed, launch
         )
+    # Add an absolute request after forecasting and any launch multiplier.
     request = inputs.get("additional_demand")
     if request and index >= months_between(inputs["start_month"], request["start_month"]):
         extra = Demand(request["source"], request["target"], request["service"], request["extra_gbps"])
@@ -309,6 +313,7 @@ def _launch_snapshots(
     site_regions: Mapping[str, str],
     fitted: FittedDemandProjection | None,
 ) -> list[LaunchSnapshot]:
+    """Cut the launch at month boundaries to pair every segment with its own background."""
     snapshots = []
     offset = months_between(inputs["start_month"], launch.start_at.strftime("%Y-%m"))
     while (segment := _launch_overlap(inputs, launch, offset)) is not None:
@@ -316,6 +321,7 @@ def _launch_snapshots(
         if offset < len(monthly_cases):
             background = monthly_cases[offset]
         else:
+            # Finish the event when it starts in the last forecast month and crosses into the next.
             if fitted is not None:
                 current_projection = _fitted_for(
                     demands, site_regions, config, inputs, start_offset=offset, horizon_months=1
@@ -337,6 +343,7 @@ def _launch_snapshots(
 
 
 def _pair_rows(last_cases: tuple) -> list[dict]:
+    """Use final-month reachability first, then the largest stretch against normal operation."""
     normal = {
         (pair.source, pair.target, pair.service, pair.traffic_class): pair.latency_ms
         for pair in last_cases[0].pairs
@@ -415,6 +422,7 @@ def _request_impact(
             for link_id, fraction in route.fractions.items():
                 link = case.links[link_id]
                 risk = link.load_gbps - limit * link.capacity_gbps
+                # Attribute at most the request's routed share to an existing or new breach.
                 additional_risk = min(risk, fraction * request["extra_gbps"])
                 if additional_risk <= EPSILON:
                     continue
@@ -446,6 +454,7 @@ def calculate_run(
     *,
     on_progress: Callable[[float], None] | None = None,
 ) -> dict:
+    """Route dated demand snapshots, then produce link recommendations and case summaries."""
     failures = failures_for(topology, config, inputs["failure_sets"])
     policy = routing_policy(config)
     normal = RoutingPlan(topology, failures[0], policy)
@@ -453,6 +462,7 @@ def calculate_run(
     monthly_cases = []
     site_regions = {site.id: site.region for site in topology.sites}
     fitted = _fitted_for(demands, site_regions, config, inputs)
+    # Reuse a case's forwarding fractions as demand grows across monthly snapshots.
     for index in range(inputs["horizon_months"]):
         demand = _monthly_demands(demands, inputs, config, index, site_regions, fitted=fitted)
         monthly_cases.append(tuple(_simulate_checked(plan, demand) for plan in prepared))
@@ -539,6 +549,7 @@ def failure_snapshot(
     *,
     episode_id: str | None = None,
 ) -> dict | None:
+    """Reconstruct one month's directed loads for a saved failure or launch segment."""
     failures = failures_for(topology, config, inputs["failure_sets"])
     chosen = next((failure for failure in failures if failure.id == failure_id), None)
     if chosen is None:
@@ -573,6 +584,7 @@ def failure_snapshot(
 
 
 def compare_runs(current: dict, baseline: dict) -> dict:
+    """Report current-minus-baseline deltas and preserve both records for changed links."""
     keys = (
         "stranded_gbps",
         "overloaded_links",

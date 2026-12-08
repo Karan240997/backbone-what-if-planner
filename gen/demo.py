@@ -1,4 +1,4 @@
-"""Synthetic three-region topology and service demand for the portfolio demo."""
+"""Deterministic topology and service-demand fixtures for planning and benchmarks."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _circuit(
 
 
 def demo_topology() -> Topology:
-    """Return the fixed 12-site network used in the portal and worked examples."""
+    """Build the 12-site network with two diverse submarine circuits per region pair."""
     sites = {site.id: site for site in _SITES}
     circuits = (
         ("SEA", "SJC", 400, 4, "US-WEST"),
@@ -177,6 +177,7 @@ def generate_backbone(node_count: int, seed: int = 42) -> Topology:
     for region, members in groups.items():
         seen: set[tuple[int, int]] = set()
         for source_index, source in enumerate(members):
+            # The ring connects each region. Chords spanning three ring positions add alternate paths.
             for stride in (1, 3):
                 target_index = (source_index + stride) % len(members)
                 edge = min(source_index, target_index), max(source_index, target_index)

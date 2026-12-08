@@ -13,6 +13,8 @@ EPSILON = 1e-8
 
 @dataclass(frozen=True, slots=True)
 class LaunchSnapshot:
+    """A segment with matching event and background cases in the same failure order."""
+
     start_at: datetime
     end_at: datetime
     background: tuple[Simulation, ...]
@@ -24,6 +26,7 @@ def limit_for(failure_id: str, limits: dict[str, float]) -> float:
 
 
 def case_severity(case: Simulation, limits: dict[str, float]) -> tuple[float, float, int, float]:
+    """Rank snapshots by stranded demand, largest link excess, breach count, then total demand."""
     limit = limit_for(case.failure_id, limits)
     excess = [link.load_gbps - limit * link.capacity_gbps for link in case.links.values() if link.active]
     return (
@@ -72,6 +75,7 @@ def launch_report(
                 before = background.links[link_id].load_gbps
                 ceiling = limit * link.capacity_gbps
                 risk = max(0.0, link.load_gbps - ceiling)
+                # Deduct policy excess already present in this background case.
                 incremental = risk - max(0.0, before - ceiling)
                 peak_loads[link_id] = max(link.load_gbps, peak_loads.get(link_id, 0.0))
                 added_load[link_id] = max(link.load_gbps - before, added_load.get(link_id, 0.0))

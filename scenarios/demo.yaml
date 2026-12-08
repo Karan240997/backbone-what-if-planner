@@ -1,6 +1,7 @@
 version: demo-inputs-v2
 start_month: '2027-01'
 default_horizon_months: 36
+# These sweeps run alongside normal operation. Site and maintenance cases can be selected explicitly.
 default_failure_sets: [n1-links, fiber-cuts]
 growth_cases:
   low:
@@ -81,5 +82,6 @@ failure_sets:
 policy:
   routing: {avoid_kinds: {}, pinned_paths: []}
   util_limit: {normal: 0.70, failure: 0.90}
+  # Upgrade steps and procurement lead times are configurable assumptions by link kind.
   upgrade_steps: {terrestrial: 100, subsea: 400, peering: 100}
   lead_months: {terrestrial: 3, subsea: 12, peering: 3}
