@@ -1,22 +1,19 @@
-# Backbone What-If Planner | Design note
+# Design note
 
-**Decision.** Given service demand, routing constraints, and the failures a backbone must withstand, identify links that need capacity and the month to order it.
+The planner turns projected demand and failure scenarios into a capacity decision. It shows which link needs more capacity, which case drives the recommendation, and when procurement needs to start. [System architecture](architecture.md)
 
-```mermaid
-flowchart LR
-    A["Versioned topology and demand"] --> B["Routing and failure engine"]
-    B --> C["Capacity sizing"]
-    C --> D["Run results and provenance"]
-    D --> E["React workspace"]
-    E -->|"Branch edits and run requests"| A
-```
+## One planning decision
 
-**Model.** Each circuit is represented by two directed links with separate loads and capacities. A shared-risk link group identifies several links affected by the same physical event. Reverse Dijkstra determines distances to a destination on the surviving graph. Traffic is distributed over eligible next hops in decreasing distance order. Unreachable traffic remains visible in the pair results. Each fixed topology and failure can reuse sparse route fractions across changes in volume.
+Cut both directions of Seattle–Tokyo and hold the demand and routing policies fixed. In the January snapshot, San Jose→Seoul carries 324 Gbps. Expanding that direction from 400 to 800 Gbps leaves its January load unchanged. Across the 36-month study, peak utilization falls from 168.6% to 84.3%. At the final month the cut puts 674.3 Gbps on the surviving direction. The 90% failure limit requires 749.2 Gbps, which fits the 800 Gbps configuration. [Verified comparison](release-verification.md#decision-trace)
 
-**Sizing.** For each link and month, calculate load divided by its case-specific utilization limit, then take the maximum required capacity. Use the first month over the installed capacity to compute the order-by date and the maximum requirement over the horizon to round the increment to the link's upgrade step. A stranded pair needs reachability work. An upgrade on a surviving link can help when traffic has a route and headroom is the issue.
+Reachability is a separate check. A Seattle site failure strands 273 Gbps in both capacity configurations. A circuit upgrade can provide headroom on a surviving route. Restoring service to an isolated site requires connectivity. [Verified comparison](release-verification.md#decision-trace)
 
-**Workflow.** The browser edits a scenario branch and submits a run to FastAPI. The browser queues work and reconnects to persisted job state on reload. PostgreSQL stores topology versions, frozen run inputs, job leases, progress and results. A separate worker claims queued jobs and publishes results transactionally. The local launch uses SQLite and an embedded worker. Matching input fingerprints support reproducible comparisons. The benchmark runner evaluates independent failures in separate processes.
+## Planning choices
 
-**Evidence.** A hand-checked five-node route distinguishes hop-by-hop splitting from uniform end-to-end paths. The tests cover directionality, link group failures, unreachable traffic, conservation, and small exhaustive references. [The benchmark](../bench/results.json) records observed timing for defined workloads. The [Abilene replay](public-replay.md) tests archival routes using measured OD demand. The [TCP experiment](standards-and-evidence.md) compares a separate local measurement with modeled payload volume. Telemetry and incident labels in the demo are synthetic.
+- **Route by direction.** Each link has its own capacity and cost. A physical circuit or shared-risk group can remove several links in the same case. Reverse shortest paths determine eligible next hops, and the engine records any demand with no route. [Routing decision](adr/001-hop-by-hop-ecmp.md)
+- **Size against the most demanding case.** Divide routed load by the applicable utilization limit for each surviving link, month, and failure. Select the maximum requirement and round additions to the available upgrade increment. Subtract procurement lead time from the first breach month to calculate the order-by date. [Model assumptions](model-card.md)
+- **Compare matched inputs.** A branch applies its edits to an immutable topology version. A queued run retains its submitted snapshot and input fingerprint. Comparisons can hold demand, horizon, failure set, and policy fixed to isolate a change. [Persistence decision](adr/002-demo-storage.md)
 
-**Assumptions.** Uniform ECMP fractions model aggregate traffic. The model focuses on steady-state forwarding and uses synthetic service demand and configurable growth curves. The 70% normal and 90% failure planning limits, upgrade steps, and purchase lead times are configurable assumptions. A real deployment would calibrate on a simultaneous traffic matrix, counters, and flow samples, and validate fault and policy definitions against engineering records.
+## Validation
+
+Small network fixtures verify directionality, hop-by-hop splitting, correlated failures, and demand conservation. The Abilene replay reproduces published route fractions on archived inputs. A separate local TCP replay compares the modeled distribution with measured payload bytes. A production calibration would align demand, interface counters, forwarding records, and flow samples for the same time windows. [Evidence and limitations](standards-and-evidence.md)

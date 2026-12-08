@@ -1,83 +1,67 @@
 # Backbone What-If Planner
 
-**Which circuit should a network team order, how large should it be, and by when?** This application answers that question for an editable three-region backbone. It lets a reviewer reproduce a decision in a few clicks and inspect the routing, demand, failure and lead-time assumptions behind it.
+Backbone What-If Planner models where traffic goes when a circuit, shared fiber group or site fails. For each surviving link direction it reports the load, the first month a planning limit is exceeded, how much capacity to add, and the latest month to place the order. Traffic that loses its path is reported separately.
 
-**[Watch the 102-second demo](docs/Backbone_Planner_Demo.mp4)** · [Three-pass verification](docs/release-verification.md) · [Docker and PostgreSQL checks](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml?query=branch%3Amain)
+[Operator guide](docs/using-the-planner.md) · [System architecture](docs/architecture.md) · [Routing and sizing](docs/routing-and-sizing.md) · [Source tree and development](docs/development.md) · [CI runs](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
 
-![Pacific network planning workspace](docs/screenshots/baseline.png)
+## Run the application
 
-## Start with the Pacific decision
+From the repository root, start the React client, FastAPI service, PostgreSQL database and planning worker with Docker Compose. FastAPI serves the compiled client on the same port as the API.
 
-Open **Scenario examples** in the app. Pick the cable-cut example, inspect San Jose → Seoul, then use a scenario branch to increase that direction from 400 to 800 Gbps. The expected-growth study covers January 2027 through December 2029, twelve sites and twenty-four physical circuits. Its default catalogue includes 39 physical-circuit and shared-fiber failure cases plus normal operation.
+```bash
+docker compose up --build --detach --wait
+```
 
-| Question | Result in the synthetic planning case |
+Open [the workspace](http://127.0.0.1:8000) or [the API reference](http://127.0.0.1:8000/docs). Use `docker compose down` to stop the stack and keep the database volume. A [local SQLite setup](docs/development.md#local-development) is available for development. For an installation-free example, download [the standalone Pacific simulation](docs/Backbone_Decision_Lab.html) and open it in a browser.
+
+![Planning workspace with the network map, failure controls and directional upgrade results](docs/screenshots/baseline.png)
+
+## Follow a planning run
+
+```mermaid
+flowchart TD
+    Inputs["Topology branch, demand and failure policy"] --> Freeze["Submit a job with a frozen input snapshot"]
+    Freeze --> Route["Compute reachable paths for each failure"]
+    Route -->|Reachable demand| Size["Compare monthly link loads with their limits"]
+    Route -->|No eligible path| Lost["Record stranded demand by site pair"]
+    Size --> Result["Save link and pair results under a run ID"]
+    Lost --> Result
+    Result --> Compare["Compare a branch with its baseline"]
+    Result --> Report["Read order dates and quarterly additions"]
+```
+
+1. **Define the study.** Choose a growth case, time horizon and failure sets. The bundled three-region topology has 12 sites and 24 physical circuits represented as 48 directed links. Its default study evaluates normal operation and 39 individual physical-circuit or fiber-group failures. [Inputs and policy](scenarios/demo.yaml)
+2. **Route demand.** For each case the engine removes affected links, applies traffic-class constraints and allocates demand to eligible next hops. A surviving direction can be overloaded even when every destination remains reachable. [Routing example and split diagram](docs/routing-and-sizing.md)
+3. **Inspect the decision.** The first month over the limit sets the deadline. The largest capacity requirement across the horizon sets the upgrade size. The results show which failure, service and direction drove the recommendation. [Case snapshot and quarterly report](docs/using-the-planner.md)
+4. **Change one assumption.** Edit a branch, rerun with matching growth and failure inputs, then open the comparison. Keeping the original run lets an operator inspect the previous routing and the effect of the edit. [Job and snapshot lifecycle](docs/architecture.md)
+
+## Worked example — a Pacific cable cut
+
+Suppose the Seattle → Tokyo cable is unavailable during the expected-growth study. In December 2029, the surviving San Jose → Seoul direction carries **364.2 Gbps of normal traffic plus 310.1 Gbps shifted by the cut**. The 674.3 Gbps total is offered demand. It exceeds the installed capacity of 400 Gbps.
+
+![Monthly modeled load on San Jose to Seoul from January 2027 to December 2029. The cable-cut curve first exceeds the 360 Gbps budget in July 2027 and ends at 674.3 Gbps, below the proposed 720 Gbps budget.](docs/figures/pacific-capacity.png)
+
+| Decision | Calculation from the simulation |
 | --- | --- |
-| Where does the displaced traffic go? | In January 2027, 175 Gbps normal load plus 149 Gbps of shifted traffic equals 324 Gbps. In December 2029, the corresponding total is 674.3 Gbps. |
-| What must be ordered? | At a 90% failure planning limit, the minimum installed capacity is 749.2 Gbps. The demo adds one 400 Gbps increment. Utilization falls from 168.6% to 84.3% on that direction. |
-| When? | The first policy breach is July 2027. With a 12-month assumed subsea lead time, the order was due in July 2026, before the forecast starts. |
-| What remains? | Across the other required failures, two directions still need 500 Gbps combined. Each row describes a direction. Converting this list into physical circuit purchase orders requires an operator's procurement catalogue. |
+| How much capacity is required? | The failure limit is 90%. The end-of-horizon load requires **674.2922 ÷ 0.90 = 749.2 Gbps** of installed capacity. |
+| What would the change accomplish? | One 400 Gbps subsea increment brings the direction to **800 Gbps**. The route still carries 674.3 Gbps. Utilization falls from **168.6% to 84.3%**, leaving 45.7 Gbps to the policy limit. |
+| When is the order due? | The first breach occurs in **July 2027**. The assumed 12-month subsea lead time gives an order date of **July 2026**, six months before the study begins. |
+| What remains elsewhere? | In the full default failure sweep, two other directions still require 500 Gbps combined after the edit. Turning directional recommendations into purchase orders requires matching them to the operator’s physical circuits. |
 
-Follow a topology change from the map and saved inputs through link sizing and the quarterly order report. Open the [portable browser decision lab](docs/Backbone_Decision_Lab.html) or watch the [102-second narrated tour](docs/Backbone_Planner_Demo.mp4).
+The dashed lines show the 90% failure budgets. Under normal routing, the same direction first crosses its separate 70% budget of 280 Gbps in December 2028. The Pacific network and demand are synthetic. Each point comes from the application's monthly snapshots. [Reproduce the figure](docs/development.md#regenerate-the-capacity-figure) · [Watch the narrated application walkthrough](docs/Backbone_Planner_Demo.mp4)
 
-## Run the full app
+## Other decisions the app supports
 
-The release includes compiled frontend assets. With Python 3.12 and [uv](https://docs.astral.sh/uv/), start it from the extracted project directory:
-
-```bash
-uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
-
-Open [the planner](http://127.0.0.1:8000) or its [interactive API reference](http://127.0.0.1:8000/docs). The local process uses SQLite and an embedded background worker. Omit `--extra analytics` for a lighter installation with the core planner and the built-in forecasting models.
-
-For a shared database and independent worker, the project also includes Compose:
-
-```bash
-docker compose up --build
-```
-
-The three services are PostgreSQL, the FastAPI application with its compiled React client, and the worker. The local Compose settings bind the application to loopback and persist PostgreSQL in a named volume. The example credentials are for the local installation. See the [verification record](docs/release-verification.md) for the environment actually exercised.
-
-## Four questions to investigate
-
-| What the planner hears | What to do | What the result teaches |
-| --- | --- | --- |
-| “Can we launch a large software update during maintenance?” | Select the 48-hour launch and inspect either Pacific failure. | The demo adds 325.5 Gbps across the network. The surviving Pacific direction can be 61.2 Gbps over its planning budget during the event. The quarterly plan keeps temporary and persistent demand separate. |
-| “How about changing the route instead of buying a circuit?” | On a fresh branch, lower the San Jose → Seoul metric from 34 to 22 and inspect the first normal month. | San Jose → Seoul rises from 175 to 324 Gbps. Seattle → Tokyo drops from 149 to zero. Maintaining routing cost while upgrading capacity produces a different outcome. |
-| “Would more bandwidth fix a site outage?” | Select a Seoul site failure and inspect the unreachable pairs. | Some demand loses its endpoint. Additional capacity on a disabled direction cannot restore reachability. |
-| “Do we have evidence that the simulator predicts actual routing?” | Open **Public data evidence**, compare archived paths, then inspect the receiver-counter experiment. | The Abilene routing matrix checks a real topology. An independent loopback measurement demonstrates how forwarding policy and flow imbalance affect predicted bytes. |
-
-A plain-English request first produces an editable draft. Review the interpreted endpoints, service, units and month before running it. Ambiguous inputs return a clarification. The request workspace evaluates new service demand, identifies the first impacted month, and keeps pre-existing risks visible. The quarterly report supports CSV and browser printing to PDF.
-
-## Evidence and trade-offs
-
-- **Real historical input.** The public replay processes 2,016 five-minute Abilene traffic matrices. The engine independently reconstructs all 132 inter-router route vectors in the published matrix. A modeled Chicago–Indianapolis outage changes 40 routes. Washington → Atlanta rises from 0.392 to 1.498 Gbps and every OD remains reachable. The archive provides flow-derived demand. Both link-load reconstructions use that same demand. [Method and source files](docs/public-replay.md)
-- **Independent local measurement.** An 80-flow held-out TCP batch passes through two real localhost relay paths. Counting payload bytes at the receivers reveals 6.00% median link error after accounting for the bulk class's policy, above the project's 5% goal. A cut exposes a separate mismatch between a strict pin and the relay's actual backup policy. [Experiment, assumptions and replication](docs/standards-and-evidence.md)
-- **Forecast performance.** Damped Holt beat the seasonal baseline on 81 of 105 synthetic series at four weeks and 40 of 105 at twelve weeks. The second horizon misses the majority-win goal. The forecast explorer shows per-service results. Optional fitted P50 and P90 runs allocate synchronized monthly service/region estimates to OD pairs. The P90 stress assumes all groups are high together. It has no calibrated network-wide 90% coverage. [Forecast comparison](docs/forecast-backtest.md) · [Monthly fit](docs/long-horizon.md)
-- **Scale.** On the recorded AMD EPYC server workload, evaluating 2,681 failures for a 1,000-site graph with 4,012 directed links, 12 OD pairs and four workers took 25.817 s with fresh routes and 5.679 s with unaffected routes reused. These are single-timestamp sweep measurements on that host. Additional runs vary with CPU load. [Workload and recorded timings](bench/results.json)
-- **Triage.** The telemetry view joins time-aligned probes with engine-computed service paths. In the synthetic incident, only two latency spikes overlap the hot cable they actually traverse. A third spike on another route stays separate. Scheduled maintenance suppresses its covered alerts. [Route-aware incident exercise](docs/route-aware-operations.md)
-- **Persistence.** Submitted jobs capture their topology, policy, demand and options. Leased claims, progress, atomic publication and retry fencing handle worker failure. Reopening a saved run preserves the original input fingerprint. [Storage decision and failure tests](docs/adr/002-demo-storage.md)
-
-## Where the implementation lives
-
-| Code | Responsibility |
+| Question | Where to investigate |
 | --- | --- |
-| `web/src/` | React/TypeScript map, scenario editing, queue recovery, requests, reports and evidence |
-| `api/` | FastAPI, SQLite and PostgreSQL storage, run snapshots, jobs, comparisons and source-linked memos |
-| `planner/engine/` | Directed graph, reverse Dijkstra, hop-by-hop ECMP, policies, failed links and sites, capacity sizing |
-| `scenarios/demo.yaml`, `gen/` | Failure catalogues, growth/launch policies and deterministic demo data |
-| `planner/data/`, `planner/forecast/`, `planner/monitor/` | Counter cleaning, replay, forecast backtests and anomaly detection |
-| `tests/`, `bench/`, `scripts/` | Reference comparisons, property tests, measurement harnesses and release verification |
+| Does a 48-hour software rollout need extra capacity during a cable cut? | Compare the launch window with the same month's background traffic. The temporary spike has its own capacity and reachability results. [Operator guide](docs/using-the-planner.md) |
+| Can a service add 400 Gbps from Seattle to Tokyo? | Type the request, check the proposed direction, units and start date, then evaluate the incremental impact. [Request intake](docs/request-intake.md) |
+| Is a latency increase on a path that actually uses a hot cable? | Compare probe routes and timestamps with link observations, and inspect maintenance suppression. [Route-aware operations](docs/route-aware-operations.md) |
+| How sensitive is the plan to its demand forecast? | Compare declared growth, fitted P50 and a simultaneous P90 stress case. [Monthly forecasting](docs/long-horizon.md) · [Weekly backtests](docs/forecast-backtest.md) |
 
-```bash
-make install
-make lint test typecheck
-uv run --locked python -m planner --failure-set trans-pacific-single
-uv run --locked python -m bench.tcp_replay
-uv run --locked python -m bench.forecast_win_rate
-uv run --locked python -m bench.run --sizes 50 250 1000 --pairs 12 --workers 4
-uv run --locked python -m scripts.build_briefing decision-lab.html
-```
+## Validation and limits
 
-Use `make demo` when developing with Node.js 24 and rebuilding React. Verification instructions and measured results accompany the release. [Design note](docs/design.md) · [Model card](docs/model-card.md) · [Verification record](docs/release-verification.md) · [Request grammar and scored cases](docs/request-intake.md)
-
-This is an AI-assisted portfolio project. Its Pacific topology and business inputs are synthetic. Protocol convergence, packet loss, production deployment controls and actual purchase commitments are outside the modeled decision. The public archive, TCP experiment and benchmarks each have their own stated measurement scope.
+- **Historical routing.** The engine matches all 132 inter-router route vectors in the published Abilene matrix. The link-load comparison uses the same historical demand on both sides. It establishes route reconstruction under the archived weights. [Replay the archive](docs/public-replay.md)
+- **Independent measurements.** A TCP experiment counts bytes received on two local relay paths. Its policy-aware prediction has **5.995%** held-out median link error, above the 5% target. Actual operator calibration requires aligned demand and interface observations. [Sources, methods and limits](docs/standards-and-evidence.md)
+- **Runtime.** The recorded 1,000-site benchmark sweeps 2,681 failures for 12 active origin–destination pairs at one timestamp. Reusing unaffected routes reduced that sweep from **25.817 s to 5.679 s** on the recorded host with four workers. [Benchmark results](bench/results.json)
+- **Repeatability.** The release record includes browser and API comparisons, independent PostgreSQL checks and recovery of a queued job across container recreation. [Verification record](docs/release-verification.md) · [Model assumptions](docs/model-card.md)
