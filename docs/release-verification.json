@@ -1,36 +1,36 @@
 {
-  "source_sha256": "583be8877af57a47329e0e4906faf43a661f3009805953c2203523f1b120cde5",
-  "source_file_count": 99,
+  "source_sha256": "b97c10fe1e7cdffe464aec663281ca8ebb5fe37c1c43c42e89ae3fe762c4ed6e",
+  "source_file_count": 100,
   "passes": [
     {
       "pass": 1,
       "native_database": "sqlite",
-      "passed": 80,
+      "passed": 81,
       "skipped": 3,
       "engine_coverage_pct": 95.5,
-      "workflow_seconds": 3.441,
-      "full_sweep_fresh_seconds": 41.656,
-      "full_sweep_reuse_seconds": 7.266
+      "workflow_seconds": 3.509,
+      "full_sweep_fresh_seconds": 38.692,
+      "full_sweep_reuse_seconds": 9.242
     },
     {
       "pass": 2,
       "native_database": "postgresql",
-      "passed": 83,
+      "passed": 84,
       "skipped": 0,
       "engine_coverage_pct": 95.5,
-      "workflow_seconds": 4.223,
-      "full_sweep_fresh_seconds": 35.367,
-      "full_sweep_reuse_seconds": 6.22
+      "workflow_seconds": 3.833,
+      "full_sweep_fresh_seconds": 30.769,
+      "full_sweep_reuse_seconds": 7.402
     },
     {
       "pass": 3,
       "native_database": "sqlite",
-      "passed": 80,
+      "passed": 81,
       "skipped": 3,
       "engine_coverage_pct": 95.5,
-      "workflow_seconds": 2.742,
-      "full_sweep_fresh_seconds": 31.524,
-      "full_sweep_reuse_seconds": 5.816
+      "workflow_seconds": 4.318,
+      "full_sweep_fresh_seconds": 28.801,
+      "full_sweep_reuse_seconds": 6.858
     }
   ],
   "stable_results_equal": true,
@@ -66,7 +66,7 @@
       "capacity_delta_gbps": 400,
       "surviving_peak_before": 1.685730501632002,
       "surviving_peak_after": 0.842865250816001,
-      "browser_diff_row": "SJC \u2192 ICN PAC-SJC-ICN-F +400 Gbps -84.3 pp -400 Gbps -314.3 Gbps \u2014 n1-links:PAC-SEA-NRT",
+      "browser_diff_row": "SJC → ICN PAC-SJC-ICN-F +400 Gbps -84.3 pp -400 Gbps -314.3 Gbps — n1-links:PAC-SEA-NRT",
       "request_affected_links": 4,
       "historical_run_immutable": true,
       "mobile_navigation": true,
@@ -103,5 +103,38 @@
       "snapshots": 12,
       "workers": 4
     }
-  }
+  },
+  "retested_source_archive_sha256": "6a5f6e827523eac608d6c5a28b5c2d9a6a1229287f5ed38984ab32142539e91d",
+  "hosted_ci": [
+    {
+      "conclusion": "failure",
+      "duration_seconds": 107,
+      "failure": "ConnectionResetError during initial API readiness polling after the planner container was started.",
+      "source_release": "Initial application import",
+      "original_workflow_run_id": 47992041885
+    },
+    {
+      "conclusion": "success",
+      "started_utc": "2026-12-08T05:12:25Z",
+      "completed_utc": "2026-12-08T05:14:29Z",
+      "duration_seconds": 124,
+      "job_duration_seconds": 121,
+      "tests_passed": 84,
+      "engine_coverage_pct": 94.93,
+      "tcp_replay_passed": true,
+      "compose_build_and_start_seconds": 42,
+      "compose_queue_verification_seconds": 15,
+      "compose_planning_verification_seconds": 4,
+      "real_compose_queue_completed": true,
+      "real_compose_planning_completed": true,
+      "surviving_circuit_gbps": 324,
+      "full_saved_run_reloaded_after_recreation": true,
+      "normalized_http_fields_matching_native": 24,
+      "source_release": "Container-readiness fix",
+      "original_workflow_run_id": 47992430644,
+      "original_workflow_job_id": 147227622764
+    }
+  ],
+  "implementation_release": "Container-readiness fix",
+  "evidence_scope": "Source and archive checksums and workflow measurements identify the original tested materials."
 }

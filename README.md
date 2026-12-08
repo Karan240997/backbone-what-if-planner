@@ -2,6 +2,8 @@
 
 **Which circuit should a network team order, how large should it be, and by when?** This application answers that question for an editable three-region backbone. It lets a reviewer reproduce a decision in a few clicks and inspect the routing, demand, failure and lead-time assumptions behind it.
 
+**[Watch the 102-second demo](docs/Backbone_Planner_Demo.mp4)** · [Three-pass verification](docs/release-verification.md) · [Docker and PostgreSQL checks](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml?query=branch%3Amain)
+
 ![Pacific network planning workspace](docs/screenshots/baseline.png)
 
 ## Start with the Pacific decision

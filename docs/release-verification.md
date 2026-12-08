@@ -1,18 +1,16 @@
 # Release verification
 
-The release checks the same planning decision through the API, browser, and saved topology snapshot. The three passes started from separate clean extractions of the frozen source archive, with independent database state for each. All three rebuilt the same frontend and matched the stable API, browser, parser, forecast, and TCP results.
+The three final passes used separate clean extractions of the same startup-fix candidate and independent database state. They rebuilt the same frontend and matched stable API, Chromium, request parser, forecast, and TCP results. The SQLite runs skip the PostgreSQL-specific tests. The native PostgreSQL run exercises them against a real database.
 
 | Pass | Database | Python tests | Engine coverage | 1,000-site fresh sweep | 1,000-site reused sweep |
 | --- | --- | --- | --- | ---: | ---: |
-| 1 | SQLite | 80 passed, 3 PostgreSQL-only skipped | 95.50% | 41.656 s | 7.266 s |
-| 2 | PostgreSQL 16.2 | 83 passed | 95.50% | 35.367 s | 6.220 s |
-| 3 | SQLite | 80 passed, 3 PostgreSQL-only skipped | 95.50% | 31.524 s | 5.816 s |
+| 1 | SQLite | 81 passed, 3 PostgreSQL-only skipped | 95.50% | 38.692 s | 9.242 s |
+| 2 | PostgreSQL 16.2 | 84 passed | 95.50% | 30.769 s | 7.402 s |
+| 3 | SQLite | 81 passed, 3 PostgreSQL-only skipped | 95.50% | 28.801 s | 6.858 s |
 
-The earlier reviewed source archive passed 42 tests with 96.56% engine coverage, rebuilt the prior frontend, and passed its browser flow and SQLite process-recreation check. That check establishes the starting point and sits outside the three passes above.
+The earlier reviewed archive passed 42 tests, rebuilt the prior frontend, and passed its SQLite recreation check. The previous release had three native passes before the hosted startup race was identified. The table above reports the three new passes after the fix.
 
-A concurrent Chromium attempt stopped, and a later install reported that the temporary volume was full. The third completed pass used another clean extraction on the workspace volume with the same implementation fingerprint.
-
-The implementation fingerprint is `583be8877af57a47329e0e4906faf43a661f3009805953c2203523f1b120cde5` across 99 source, configuration, and fixture files. The [machine-readable receipt](release-verification.json) compares the results. It excludes generated run IDs from stable-result comparisons and records measured durations separately.
+The implementation fingerprint is `b97c10fe1e7cdffe464aec663281ca8ebb5fe37c1c43c42e89ae3fe762c4ed6e` across 100 source, configuration, and fixture files. The [machine-readable receipt](release-verification.json) records the exact retested archive, hosted runs, normalized engineering results, and measured durations.
 
 ## Decision trace
 
@@ -33,9 +31,10 @@ The implementation fingerprint is `583be8877af57a47329e0e4906faf43a661f300980595
 | Route-aware monitoring | The PAC-2 incident peaks at 99.25% and associates only the two overlapping routed probes. The independent Tokyo→Singapore latency spike is excluded. |
 | Quarterly handoff | CSV totals per quarter match the saved run’s recommendations. Print media shows the quarterly plan, and Chromium produces a PDF. |
 | Archive reference | The browser displays 132 of 132 reconstructed Abilene routes from a 2,016-interval archive. The reference comes from published origin–destination loads and routing data. |
+| Modeled archive cut | Disabling both Chicago–Indianapolis directions changes 40 of 132 routes on the archival demand snapshot. Stranded demand is 0 Gbps. |
 | Independent byte counts | A fresh loopback TCP run matches the packaged bytes. Held-out median error moves from 204.181% under uniform splitting to 5.995% with the calibrated policy. Explicit failover delivers 1,405,865 bytes on the survivor and has 0% error in the cut fixture. |
 | Persistence | The queued job survives an API process restart. The external worker completes it, then the original result is read back unchanged after restarting both processes. |
-| Browser | Chromium checks the editor, historical run, comparisons, structured demand, exports, forecast and telemetry views, calibration, archive evidence, launch episode route-aware operations card, and scale view. The 390 px layout passes navigation and viewport-width checks. |
+| Browser | Chromium checks the editor, historical run, comparisons, structured demand, exports, forecast and telemetry views, calibration, archive evidence, the launch episode, the route-aware operations card, and the scale view. The 390 px layout passes navigation and viewport-width checks. |
 
 The [operations screenshot](screenshots/operations.png) shows the routed and off-path probes for the same incident window.
 
@@ -45,7 +44,7 @@ The [operations screenshot](screenshots/operations.png) shows the routed and off
 uv sync --locked --extra analytics
 npm --prefix web ci
 make lint test typecheck
-uv run --locked python scripts/verification_stack.py --database sqlite --output /tmp/backbone-verification
+uv run --locked python scripts/verification_stack.py --database sqlite --output verification-local
 uv run --locked python scripts/verification_evidence.py --benchmark
 ```
 
@@ -53,8 +52,8 @@ For the PostgreSQL stack, start a disposable test database, set `BACKBONE_TEST_P
 
 Each full timing measurement uses four workers, 12 active origin–destination pairs, one demand timestamp for all 2,681 physical-circuit and shared-fiber failure cases, and a separate 12-snapshot cache comparison. Timings vary across runs. The harness checks the workload shape and matching routing summaries for each timing, then compares stable API, browser, and byte-count results across all three passes.
 
-## Container evidence
+## Hosted Docker verification
 
-Docker Compose CLI 2.26.1 accepted the manifest and resolved the `db`, `planner`, and `worker` services. The native environment denied the Unix socket needed by the Docker daemon. The disposable VM could not fetch the runtime layers and exited with code 137. A real Compose image build and stack start remain unverified. The workflow includes container acceptance and a disposable PostgreSQL service for a Docker-enabled runner. An external CI run remains pending.
+The first hosted run built the container image, made PostgreSQL healthy, and started the planner container. Its first readiness probe received a connection reset before the API was healthy. The readiness loop now retries transient socket errors, the CI workflow waits for container health at every startup and recreation, and a regression test injects the original connection reset. The archived workflow run ID is `47992041885`.
 
-The process-recreation checks above ran native FastAPI and a separate worker against actual SQLite and PostgreSQL 16.2 databases. They verified durable queued and completed state independently of Compose.
+The second hosted run passed 84 tests and the packaged TCP replay, built the image, ran the planner and PostgreSQL under Compose, and verified queue persistence through application recreation, completion by the separate worker, and saved-run recovery after restarting both processes. It also passed the planning workflow through Compose, matching all 24 stable native API results. The hosted run finished in 124 seconds. The archived workflow run ID is `47992430644`.
