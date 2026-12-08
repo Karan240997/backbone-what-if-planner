@@ -4,6 +4,7 @@ x-planner-service: &planner-service
   init: true
   environment:
     BACKBONE_DATABASE_URL: ${BACKBONE_DATABASE_URL:-postgresql://planner:planner-local@db:5432/planner}
+    # The dedicated worker below owns queue claims in this deployment.
     BACKBONE_EMBEDDED_WORKER: "0"
   depends_on:
     db:

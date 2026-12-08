@@ -15,6 +15,7 @@ COPY api ./api
 COPY gen ./gen
 COPY scenarios ./scenarios
 COPY bench/results.json bench/tcp-replay.json ./bench/
+# FastAPI serves these compiled assets at the same origin as the JSON API.
 COPY --from=web-build /src/dist ./web/dist
 RUN mkdir -p /state && chown 10001:10001 /state
 USER 10001:10001

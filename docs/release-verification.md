@@ -1,6 +1,8 @@
 # Release verification
 
-The three final passes used separate clean extractions of the same startup-fix candidate and independent database state. They rebuilt the same frontend and matched stable API, Chromium, request parser, forecast, and TCP results. The SQLite runs skip the PostgreSQL-specific tests. The native PostgreSQL run exercises them against a real database.
+This record covers the container-readiness fix and its measured planning results. [Current main-branch checks](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml?query=branch%3Amain) report the status of subsequent changes.
+
+The three passes used separate clean extractions of that candidate and independent database state. They rebuilt the same frontend and matched stable API, Chromium, request parser, forecast, and TCP results. The SQLite runs skip the PostgreSQL-specific tests. The native PostgreSQL run exercises them against a real database.
 
 | Pass | Database | Python tests | Engine coverage | 1,000-site fresh sweep | 1,000-site reused sweep |
 | --- | --- | --- | --- | ---: | ---: |

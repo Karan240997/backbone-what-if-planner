@@ -45,6 +45,7 @@ jobs:
           docker compose up --detach --wait --wait-timeout 120 --build db planner
       - name: Verify a queued job survives application recreation
         run: |
+          # Leave the worker offline until a recreated API confirms the job is still queued.
           receipt="$RUNNER_TEMP/planner-job.json"
           python scripts/verification_api.py --database postgresql --phase enqueue --receipt "$receipt"
           docker compose up --detach --wait --wait-timeout 120 --force-recreate --no-build planner

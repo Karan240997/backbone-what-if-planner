@@ -21,6 +21,7 @@ def postgres_dsn(monkeypatch: pytest.MonkeyPatch):
     base_dsn = os.environ.get("BACKBONE_TEST_POSTGRES_URL")
     if not base_dsn:
         pytest.skip("BACKBONE_TEST_POSTGRES_URL is required for the PostgreSQL integration tests.")
+    # The API and replacement worker open separate connections. A shared schema isolates each test.
     schema = "planner_test_" + uuid4().hex
     with psycopg.connect(base_dsn, autocommit=True) as conn:
         conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
