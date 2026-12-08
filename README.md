@@ -1,6 +1,6 @@
 # Backbone What-If Planner
 
-**[Try the Decision Lab in your browser](https://karan240997.github.io/backbone-what-if-planner/)** · [Watch the recorded walkthrough (1:42)](https://karan240997.github.io/backbone-what-if-planner/Backbone_Planner_Demo.mp4) · [Run the full application](#run-the-application)
+**[Try the Decision Lab in your browser](https://karan240997.github.io/backbone-what-if-planner/)** · [Follow the Pacific cable cut in three pictures](docs/design.md) · [Run the full application](#run-the-application)
 
 ## At a glance
 
