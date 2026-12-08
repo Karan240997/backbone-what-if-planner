@@ -1,0 +1,46 @@
+x-planner-service: &planner-service
+  image: backbone-what-if-planner:local
+  build: .
+  init: true
+  environment:
+    BACKBONE_DATABASE_URL: ${BACKBONE_DATABASE_URL:-postgresql://planner:planner-local@db:5432/planner}
+    BACKBONE_EMBEDDED_WORKER: "0"
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: planner
+      POSTGRES_USER: planner
+      POSTGRES_PASSWORD: planner-local
+    volumes:
+      - planner-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "planner", "-d", "planner"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  planner:
+    <<: *planner-service
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=3).close()
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  worker:
+    <<: *planner-service
+    command: ["python", "-m", "api.jobs"]
+
+volumes:
+  planner-postgres:

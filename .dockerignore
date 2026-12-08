@@ -1,0 +1,12 @@
+.git
+.venv
+.state
+**/__pycache__
+.pytest_cache
+.hypothesis
+.ruff_cache
+.mypy_cache
+.coverage
+web/node_modules
+web/dist
+docs/screenshots

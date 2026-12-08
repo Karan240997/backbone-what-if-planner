@@ -1,0 +1,385 @@
+{
+  "source": "Internet2 Abilene 2004",
+  "mode": "routing-reconstruction",
+  "independent_link_measurements": false,
+  "summary": "Real sampled-flow demand is replayed over published static OSPF weights. The reference is the archival routing matrix applied to the same demand. Agreement validates the routing reconstruction against that archive. Independent interface measurements are unavailable for this replay.",
+  "provenance": [
+    {
+      "label": "UT Austin Abilene archive",
+      "url": "https://www.cs.utexas.edu/~yzhang/research/AbileneTM/",
+      "role": "Original X01 OD traffic, demand and link indexes, static topology and routing matrix"
+    },
+    {
+      "label": "Archive format and collection notes",
+      "url": "https://www.cs.utexas.edu/~yzhang/research/AbileneTM/readme.txt",
+      "role": "Five-minute bins, sampling-adjusted unit conversion and week dating"
+    },
+    {
+      "label": "Anomography, USENIX IMC 2005",
+      "url": "https://www.usenix.org/legacy/event/imc05/tech/full_papers/zhang/zhang_html/paper.html",
+      "role": "Measurement methodology and limits of reconstructed link loads"
+    }
+  ],
+  "sample": {
+    "start": "2004-03-01T23:00:00+00:00",
+    "end": "2004-03-02T00:00:00+00:00",
+    "interval_minutes": 5,
+    "intervals": 12,
+    "archive_intervals": 2016,
+    "sites": 12,
+    "directed_links": 30,
+    "traffic_gbps": 4.260984352888888,
+    "clock_basis": "Published week date and five-minute row order, represented on a nominal UTC clock."
+  },
+  "metrics": {
+    "median_absolute_error_gbps": 0.0,
+    "median_relative_error": 0.0,
+    "wape": 0.0,
+    "total_stranded_gbps": 0.0,
+    "matched_routes": 132,
+    "compared_routes": 132
+  },
+  "rows": [
+    {
+      "link_id": "ATLA-M5,ATLAng",
+      "source": "ATLA-M5",
+      "target": "ATLAng",
+      "modeled_gbps": 0.010957815555555556,
+      "reference_gbps": 0.010957815555555556,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "ATLAng,ATLA-M5",
+      "source": "ATLAng",
+      "target": "ATLA-M5",
+      "modeled_gbps": 0.022267362444444445,
+      "reference_gbps": 0.022267362444444445,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "ATLAng,HSTNng",
+      "source": "ATLAng",
+      "target": "HSTNng",
+      "modeled_gbps": 0.2121830248888889,
+      "reference_gbps": 0.2121830248888889,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "ATLAng,IPLSng",
+      "source": "ATLAng",
+      "target": "IPLSng",
+      "modeled_gbps": 0.14655050533333333,
+      "reference_gbps": 0.14655050533333333,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "ATLAng,WASHng",
+      "source": "ATLAng",
+      "target": "WASHng",
+      "modeled_gbps": 0.2034450471111111,
+      "reference_gbps": 0.2034450471111111,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "CHINng,IPLSng",
+      "source": "CHINng",
+      "target": "IPLSng",
+      "modeled_gbps": 1.1058469573333334,
+      "reference_gbps": 1.1058469573333334,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "CHINng,NYCMng",
+      "source": "CHINng",
+      "target": "NYCMng",
+      "modeled_gbps": 0.34479505866666665,
+      "reference_gbps": 0.34479505866666665,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "DNVRng,KSCYng",
+      "source": "DNVRng",
+      "target": "KSCYng",
+      "modeled_gbps": 0.7593517404444445,
+      "reference_gbps": 0.7593517404444444,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "DNVRng,SNVAng",
+      "source": "DNVRng",
+      "target": "SNVAng",
+      "modeled_gbps": 0.6324642048888889,
+      "reference_gbps": 0.6324642048888889,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "DNVRng,STTLng",
+      "source": "DNVRng",
+      "target": "STTLng",
+      "modeled_gbps": 0.15567816644444443,
+      "reference_gbps": 0.15567816644444443,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "HSTNng,ATLAng",
+      "source": "HSTNng",
+      "target": "ATLAng",
+      "modeled_gbps": 0.1308525891111111,
+      "reference_gbps": 0.1308525891111111,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "HSTNng,KSCYng",
+      "source": "HSTNng",
+      "target": "KSCYng",
+      "modeled_gbps": 0.05481101888888889,
+      "reference_gbps": 0.05481101888888889,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "HSTNng,LOSAng",
+      "source": "HSTNng",
+      "target": "LOSAng",
+      "modeled_gbps": 0.19567498555555554,
+      "reference_gbps": 0.19567498555555554,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "IPLSng,ATLAng",
+      "source": "IPLSng",
+      "target": "ATLAng",
+      "modeled_gbps": 0.11600873755555557,
+      "reference_gbps": 0.11600873755555556,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "IPLSng,CHINng",
+      "source": "IPLSng",
+      "target": "CHINng",
+      "modeled_gbps": 0.9188852693333333,
+      "reference_gbps": 0.9188852693333334,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "IPLSng,KSCYng",
+      "source": "IPLSng",
+      "target": "KSCYng",
+      "modeled_gbps": 1.0544064186666666,
+      "reference_gbps": 1.0544064186666666,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "KSCYng,DNVRng",
+      "source": "KSCYng",
+      "target": "DNVRng",
+      "modeled_gbps": 0.970228590888889,
+      "reference_gbps": 0.9702285908888889,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "KSCYng,HSTNng",
+      "source": "KSCYng",
+      "target": "HSTNng",
+      "modeled_gbps": 0.061614978,
+      "reference_gbps": 0.061614978,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "KSCYng,IPLSng",
+      "source": "KSCYng",
+      "target": "IPLSng",
+      "modeled_gbps": 0.8401237540000003,
+      "reference_gbps": 0.840123754,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "LOSAng,HSTNng",
+      "source": "LOSAng",
+      "target": "HSTNng",
+      "modeled_gbps": 0.12134761266666667,
+      "reference_gbps": 0.12134761266666667,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "LOSAng,SNVAng",
+      "source": "LOSAng",
+      "target": "SNVAng",
+      "modeled_gbps": 0.42732273444444446,
+      "reference_gbps": 0.42732273444444446,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "NYCMng,CHINng",
+      "source": "NYCMng",
+      "target": "CHINng",
+      "modeled_gbps": 0.7505972668888888,
+      "reference_gbps": 0.750597266888889,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "NYCMng,WASHng",
+      "source": "NYCMng",
+      "target": "WASHng",
+      "modeled_gbps": 0.46137535111111116,
+      "reference_gbps": 0.4613753511111111,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "SNVAng,DNVRng",
+      "source": "SNVAng",
+      "target": "DNVRng",
+      "modeled_gbps": 0.40744780977777784,
+      "reference_gbps": 0.4074478097777778,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "SNVAng,LOSAng",
+      "source": "SNVAng",
+      "target": "LOSAng",
+      "modeled_gbps": 0.6465159733333333,
+      "reference_gbps": 0.6465159733333333,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "SNVAng,STTLng",
+      "source": "SNVAng",
+      "target": "STTLng",
+      "modeled_gbps": 0.10032820377777778,
+      "reference_gbps": 0.10032820377777778,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "STTLng,DNVRng",
+      "source": "STTLng",
+      "target": "DNVRng",
+      "modeled_gbps": 0.17045630466666664,
+      "reference_gbps": 0.17045630466666667,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "STTLng,SNVAng",
+      "source": "STTLng",
+      "target": "SNVAng",
+      "modeled_gbps": 0.045857073111111105,
+      "reference_gbps": 0.04585707311111111,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "WASHng,ATLAng",
+      "source": "WASHng",
+      "target": "ATLAng",
+      "modeled_gbps": 0.3916681924444445,
+      "reference_gbps": 0.39166819244444445,
+      "relative_error": 0.0
+    },
+    {
+      "link_id": "WASHng,NYCMng",
+      "source": "WASHng",
+      "target": "NYCMng",
+      "modeled_gbps": 0.5621958466666668,
+      "reference_gbps": 0.5621958466666667,
+      "relative_error": 0.0
+    }
+  ],
+  "modeled_outage": {
+    "label": "Chicago IL\u2013Indianapolis IN circuit loss",
+    "description": "Model both directions of the busiest circuit going down. The observed busy-hour demand is held fixed so the results show traffic redistribution attributable to the simulated cut.",
+    "failed_directions": [
+      {
+        "link_id": "CHINng,IPLSng",
+        "source": "CHINng",
+        "target": "IPLSng",
+        "baseline_gbps": 1.1058469573333334,
+        "outage_gbps": 0.0,
+        "delta_gbps": -1.1058469573333334
+      },
+      {
+        "link_id": "IPLSng,CHINng",
+        "source": "IPLSng",
+        "target": "CHINng",
+        "baseline_gbps": 0.9188852693333333,
+        "outage_gbps": 0.0,
+        "delta_gbps": -0.9188852693333333
+      }
+    ],
+    "shifted_links": [
+      {
+        "link_id": "WASHng,ATLAng",
+        "source": "WASHng",
+        "target": "ATLAng",
+        "baseline_gbps": 0.3916681924444445,
+        "outage_gbps": 1.4975151497777777,
+        "delta_gbps": 1.1058469573333332
+      },
+      {
+        "link_id": "ATLAng,WASHng",
+        "source": "ATLAng",
+        "target": "WASHng",
+        "baseline_gbps": 0.2034450471111111,
+        "outage_gbps": 1.1223303164444445,
+        "delta_gbps": 0.9188852693333334
+      },
+      {
+        "link_id": "NYCMng,WASHng",
+        "source": "NYCMng",
+        "target": "WASHng",
+        "baseline_gbps": 0.46137535111111116,
+        "outage_gbps": 1.1721429868888888,
+        "delta_gbps": 0.7107676357777777
+      },
+      {
+        "link_id": "ATLAng,IPLSng",
+        "source": "ATLAng",
+        "target": "IPLSng",
+        "baseline_gbps": 0.14655050533333333,
+        "outage_gbps": 0.6964666088888889,
+        "delta_gbps": 0.5499161035555555
+      },
+      {
+        "link_id": "IPLSng,ATLAng",
+        "source": "IPLSng",
+        "target": "ATLAng",
+        "baseline_gbps": 0.11600873755555557,
+        "outage_gbps": 0.6528769537777779,
+        "delta_gbps": 0.5368682162222222
+      },
+      {
+        "link_id": "WASHng,NYCMng",
+        "source": "WASHng",
+        "target": "NYCMng",
+        "baseline_gbps": 0.5621958466666668,
+        "outage_gbps": 1.0860017944444444,
+        "delta_gbps": 0.5238059477777777
+      }
+    ],
+    "example": {
+      "source": "CHINng",
+      "target": "LOSAng",
+      "demand_gbps": 0.38553708755555555,
+      "before_links": [
+        "CHINng,IPLSng",
+        "IPLSng,KSCYng",
+        "KSCYng,DNVRng",
+        "DNVRng,SNVAng",
+        "SNVAng,LOSAng"
+      ],
+      "after_links": [
+        "CHINng,NYCMng",
+        "NYCMng,WASHng",
+        "WASHng,ATLAng",
+        "ATLAng,HSTNng",
+        "HSTNng,LOSAng"
+      ]
+    },
+    "stranded_gbps": 0.0,
+    "changed_routes": 40,
+    "compared_routes": 132
+  },
+  "inputs_sha256": {
+    "X01.gz": "d996a9115d2815eec158d5055452deb389f5546a96e0dfcbfae5c22a40372558",
+    "demands": "e34f3d9c627b4d4518edf7df7ad1cd281df5304dfe86139de012cdb337ed7a49",
+    "links": "8c1597689577e8272889f64bde50db13d74b399dcd05ad4b78614140aeae5be4",
+    "A": "228e49b6ce34457f283aca179174fae2443573a2a3672d0413383c58aed989d3",
+    "topo-2003-04-10.txt": "78e84204d787921b097096dd5a706271e237192ba39ca7132871244ec07b5d95"
+  }
+}

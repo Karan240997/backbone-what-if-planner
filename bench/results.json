@@ -1,0 +1,53 @@
+{
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "visible_cpu_count": 9,
+  "seed": 42,
+  "failure_scope": "Every physical circuit plus every fiber group at one demand timestamp.",
+  "cache_scope": "Demand snapshots with identical origin\u2013destination pairs on an unchanged graph.",
+  "runs": [
+    {
+      "sites": 50,
+      "directed_links": 212,
+      "demand_pairs": 12,
+      "snapshots": 12,
+      "failure_cases": 147,
+      "workers": 4,
+      "fresh_plan_seconds": 0.0132,
+      "cached_plan_seconds": 0.0043,
+      "cached_speedup": 3.06,
+      "fresh_full_sweep_seconds": 0.075,
+      "reused_full_sweep_seconds": 0.023,
+      "failure_sweep_speedup": 3.29
+    },
+    {
+      "sites": 250,
+      "directed_links": 1012,
+      "demand_pairs": 12,
+      "snapshots": 12,
+      "failure_cases": 681,
+      "workers": 4,
+      "fresh_plan_seconds": 0.0737,
+      "cached_plan_seconds": 0.0239,
+      "cached_speedup": 3.08,
+      "fresh_full_sweep_seconds": 1.19,
+      "reused_full_sweep_seconds": 0.267,
+      "failure_sweep_speedup": 4.46
+    },
+    {
+      "sites": 1000,
+      "directed_links": 4012,
+      "demand_pairs": 12,
+      "snapshots": 12,
+      "failure_cases": 2681,
+      "workers": 4,
+      "fresh_plan_seconds": 0.3198,
+      "cached_plan_seconds": 0.0883,
+      "cached_speedup": 3.62,
+      "fresh_full_sweep_seconds": 25.817,
+      "reused_full_sweep_seconds": 5.679,
+      "failure_sweep_speedup": 4.55
+    }
+  ]
+}

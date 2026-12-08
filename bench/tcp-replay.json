@@ -1,0 +1,122 @@
+{
+  "scope": "Local TCP application payload. Ingress counts are independently observed at each receiver. No interface overhead or production traffic.",
+  "cases": [
+    {
+      "case": "setup",
+      "seed": 101,
+      "flows": 80,
+      "sent_bytes": 1418749,
+      "received_bytes": {
+        "SA": 1238284,
+        "SB": 180465,
+        "AT": 1238284,
+        "BT": 180465
+      },
+      "uniform": {
+        "predicted_bytes": {
+          "SA": 709374.5,
+          "SB": 709374.5,
+          "AT": 709374.5,
+          "BT": 709374.5
+        },
+        "median_absolute_pct_error": 167.897
+      },
+      "static_pin": {
+        "predicted_bytes": {
+          "SA": 1254474.0,
+          "SB": 164275.0,
+          "AT": 1254474.0,
+          "BT": 164275.0
+        },
+        "median_absolute_pct_error": 5.139
+      },
+      "explicit_failover": {
+        "predicted_bytes": {
+          "SA": 1254474.0,
+          "SB": 164275.0,
+          "AT": 1254474.0,
+          "BT": 164275.0
+        },
+        "median_absolute_pct_error": 5.139
+      }
+    },
+    {
+      "case": "holdout",
+      "seed": 202,
+      "flows": 80,
+      "sent_bytes": 1405865,
+      "received_bytes": {
+        "SA": 1254500,
+        "SB": 151365,
+        "AT": 1254500,
+        "BT": 151365
+      },
+      "uniform": {
+        "predicted_bytes": {
+          "SA": 702932.5,
+          "SB": 702932.5,
+          "AT": 702932.5,
+          "BT": 702932.5
+        },
+        "median_absolute_pct_error": 204.181
+      },
+      "static_pin": {
+        "predicted_bytes": {
+          "SA": 1238306.5,
+          "SB": 167558.5,
+          "AT": 1238306.5,
+          "BT": 167558.5
+        },
+        "median_absolute_pct_error": 5.995
+      },
+      "explicit_failover": {
+        "predicted_bytes": {
+          "SA": 1238306.5,
+          "SB": 167558.5,
+          "AT": 1238306.5,
+          "BT": 167558.5
+        },
+        "median_absolute_pct_error": 5.995
+      }
+    },
+    {
+      "case": "cut",
+      "seed": 202,
+      "flows": 80,
+      "sent_bytes": 1405865,
+      "received_bytes": {
+        "SA": 0,
+        "SB": 1405865,
+        "AT": 0,
+        "BT": 1405865
+      },
+      "uniform": {
+        "predicted_bytes": {
+          "SA": 0.0,
+          "SB": 1405865.0,
+          "AT": 0.0,
+          "BT": 1405865.0
+        },
+        "median_absolute_pct_error": 0.0
+      },
+      "static_pin": {
+        "predicted_bytes": {
+          "SA": 0.0,
+          "SB": 335117.0,
+          "AT": 0.0,
+          "BT": 335117.0
+        },
+        "median_absolute_pct_error": 76.163
+      },
+      "explicit_failover": {
+        "predicted_bytes": {
+          "SA": 0.0,
+          "SB": 1405865.0,
+          "AT": 0.0,
+          "BT": 1405865.0
+        },
+        "median_absolute_pct_error": 0.0
+      }
+    }
+  ]
+}

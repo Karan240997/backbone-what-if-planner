@@ -1,0 +1,422 @@
+{
+  "context": {
+    "growth_case": "expected",
+    "failure_sets": [],
+    "service_growth": {},
+    "run_start_month": "2027-01",
+    "horizon_months": 12,
+    "scenario_id": "baseline"
+  },
+  "cases": [
+    {
+      "text": "Add 400 Gbps of media streaming from Seattle to Tokyo starting July 2027.",
+      "fields": {
+        "source": "SEA",
+        "target": "NRT",
+        "service": "media-streaming",
+        "extra_gbps": 400,
+        "start_month": "2027-07"
+      }
+    },
+    {
+      "text": "Can we carry +200G of messaging from SEA to NRT in 2027-02?",
+      "fields": {
+        "source": "SEA",
+        "target": "NRT",
+        "service": "messaging",
+        "extra_gbps": 200,
+        "start_month": "2027-02"
+      }
+    },
+    {
+      "text": "Please add 0.4 Tbps of software updates from San Jose to Seoul starting 2027-04.",
+      "fields": {
+        "source": "SJC",
+        "target": "ICN",
+        "service": "software-updates",
+        "extra_gbps": 400,
+        "start_month": "2027-04"
+      }
+    },
+    {
+      "text": "500 Mbps corporate from Ashburn to London effective May 2027",
+      "fields": {
+        "source": "IAD",
+        "target": "LHR",
+        "service": "corporate",
+        "extra_gbps": 0.5,
+        "start_month": "2027-05"
+      }
+    },
+    {
+      "text": "Add 1,250 Mbps backup sync from Chicago to Dublin in August 2027",
+      "fields": {
+        "source": "ORD",
+        "target": "DUB",
+        "service": "backup-sync",
+        "extra_gbps": 1.25,
+        "start_month": "2027-08"
+      }
+    },
+    {
+      "text": "1.25T streaming FRA \u2192 SIN, 2027-11",
+      "fields": {
+        "source": "FRA",
+        "target": "SIN",
+        "service": "media-streaming",
+        "extra_gbps": 1250,
+        "start_month": "2027-11"
+      }
+    },
+    {
+      "text": "Increase messaging by 12.5 Gb/s from Frankfurt to Singapore beginning June 2027.",
+      "fields": {
+        "source": "FRA",
+        "target": "SIN",
+        "service": "messaging",
+        "extra_gbps": 12.5,
+        "start_month": "2027-06"
+      }
+    },
+    {
+      "text": "Add 27.25 Gbit/s of video streaming from NRT to SEA starting Dec. 2027.",
+      "fields": {
+        "source": "NRT",
+        "target": "SEA",
+        "service": "media-streaming",
+        "extra_gbps": 27.25,
+        "start_month": "2027-12"
+      }
+    },
+    {
+      "text": "Add 1 gigabit per second of corporate traffic from Amsterdam to Sydney in March 2027.",
+      "fields": {
+        "source": "AMS",
+        "target": "SYD",
+        "service": "corporate",
+        "extra_gbps": 1,
+        "start_month": "2027-03"
+      }
+    },
+    {
+      "text": "250 megabits per second for backup synchronization from LHR to IAD in Jan 2027",
+      "fields": {
+        "source": "LHR",
+        "target": "IAD",
+        "service": "backup-sync",
+        "extra_gbps": 0.25,
+        "start_month": "2027-01"
+      }
+    },
+    {
+      "text": "Add .005 terabits per second software update traffic from Tokyo to Singapore starting 2027-07.",
+      "fields": {
+        "source": "NRT",
+        "target": "SIN",
+        "service": "software-updates",
+        "extra_gbps": 5,
+        "start_month": "2027-07"
+      }
+    },
+    {
+      "text": "Could we handle 200G corporate traffic from DUB to FRA in 2027-09?",
+      "fields": {
+        "source": "DUB",
+        "target": "FRA",
+        "service": "corporate",
+        "extra_gbps": 200,
+        "start_month": "2027-09"
+      }
+    },
+    {
+      "text": "starting october 2027, add 75 gbps media-streaming from london to amsterdam.",
+      "fields": {
+        "source": "LHR",
+        "target": "AMS",
+        "service": "media-streaming",
+        "extra_gbps": 75,
+        "start_month": "2027-10"
+      }
+    },
+    {
+      "text": "From Seoul to Sydney, add 12G messaging starting Sept 2027.",
+      "fields": {
+        "source": "ICN",
+        "target": "SYD",
+        "service": "messaging",
+        "extra_gbps": 12,
+        "start_month": "2027-09"
+      }
+    },
+    {
+      "text": "Starting 2027-01 add 999.99G for software-updates from SEA to SJC.",
+      "fields": {
+        "source": "SEA",
+        "target": "SJC",
+        "service": "software-updates",
+        "extra_gbps": 999.99,
+        "start_month": "2027-01"
+      }
+    },
+    {
+      "text": "Can we support 1.2G of backup-sync traffic from Seattle to Chicago effective 2027-12?",
+      "fields": {
+        "source": "SEA",
+        "target": "ORD",
+        "service": "backup-sync",
+        "extra_gbps": 1.2,
+        "start_month": "2027-12"
+      }
+    },
+    {
+      "text": "Send an additional 1 Tb/s corporate from Sydney to Tokyo, April 2027.",
+      "fields": {
+        "source": "SYD",
+        "target": "NRT",
+        "service": "corporate",
+        "extra_gbps": 1000,
+        "start_month": "2027-04"
+      }
+    },
+    {
+      "text": "Messaging from Singapore to Frankfurt, add 0.1 Gbps in 2027-08.",
+      "fields": {
+        "source": "SIN",
+        "target": "FRA",
+        "service": "messaging",
+        "extra_gbps": 0.1,
+        "start_month": "2027-08"
+      }
+    },
+    {
+      "text": "Please add 10 mbps of streaming from San Jose to Ashburn in 2027-03.",
+      "fields": {
+        "source": "SJC",
+        "target": "IAD",
+        "service": "media-streaming",
+        "extra_gbps": 0.01,
+        "start_month": "2027-03"
+      }
+    },
+    {
+      "text": "40G messaging SEA->NRT 2027-06",
+      "fields": {
+        "source": "SEA",
+        "target": "NRT",
+        "service": "messaging",
+        "extra_gbps": 40,
+        "start_month": "2027-06"
+      }
+    },
+    {
+      "text": "500 Gbps of corporate demand from SYD to SEA in February 2027",
+      "fields": {
+        "source": "SYD",
+        "target": "SEA",
+        "service": "corporate",
+        "extra_gbps": 500,
+        "start_month": "2027-02"
+      }
+    },
+    {
+      "text": "Add 1,000,000G backup sync from Seattle to London in November 2027.",
+      "fields": {
+        "source": "SEA",
+        "target": "LHR",
+        "service": "backup-sync",
+        "extra_gbps": 1000000,
+        "start_month": "2027-11"
+      }
+    },
+    {
+      "text": "Add +.5Gbps software updates from Frankfurt to Ashburn in 2027-01.",
+      "fields": {
+        "source": "FRA",
+        "target": "IAD",
+        "service": "software-updates",
+        "extra_gbps": 0.5,
+        "start_month": "2027-01"
+      }
+    },
+    {
+      "text": "Please carry 2.5 Gbps of corporate traffic from DUB to LHR in 2027-07.",
+      "fields": {
+        "source": "DUB",
+        "target": "LHR",
+        "service": "corporate",
+        "extra_gbps": 2.5,
+        "start_month": "2027-07"
+      }
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT next month.",
+      "clarify": [
+        "start_month"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT starting 2027-13.",
+      "clarify": [
+        "start_month"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT starting 2027-02-29.",
+      "clarify": [
+        "start_month"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT in 2028-01.",
+      "clarify": [
+        "start_month"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT in 2027-01 or 2027-02.",
+      "clarify": [
+        "start_month"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT starting July.",
+      "clarify": [
+        "start_month"
+      ]
+    },
+    {
+      "text": "Add 50 messaging from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add 50 GBps messaging from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add 200 MB/s backup sync from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add -5G corporate from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add 0G corporate from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add 2,000 Tbps corporate from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add 25G or 50G messaging from SEA to NRT in 2027-01.",
+      "clarify": [
+        "extra_gbps"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from Atlantis to NRT in 2027-01.",
+      "clarify": [
+        "source"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to Atlantis in 2027-01.",
+      "clarify": [
+        "target"
+      ]
+    },
+    {
+      "text": "Add 50G messaging between SEA and NRT in 2027-01.",
+      "clarify": [
+        "source",
+        "target"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to SEA in 2027-01.",
+      "clarify": [
+        "target"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT and SIN in 2027-01.",
+      "clarify": [
+        "source",
+        "target"
+      ]
+    },
+    {
+      "text": "Add 50G from SEA to NRT in 2027-01.",
+      "clarify": [
+        "service"
+      ]
+    },
+    {
+      "text": "Add 50G gaming from SEA to NRT in 2027-01.",
+      "clarify": [
+        "service"
+      ]
+    },
+    {
+      "text": "Add 50G messaging and streaming from SEA to NRT in 2027-01.",
+      "clarify": [
+        "service"
+      ]
+    },
+    {
+      "text": "Do not add 50G messaging from SEA to NRT in 2027-01.",
+      "clarify": [
+        "intent"
+      ]
+    },
+    {
+      "text": "Add up to 50G messaging from SEA to NRT in 2027-01.",
+      "clarify": [
+        "intent"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT in 2027-01 if the Pacific cable fails.",
+      "clarify": [
+        "intent"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT in 2027-01 for two days.",
+      "clarify": [
+        "intent"
+      ]
+    },
+    {
+      "text": "Increase messaging to 50G from SEA to NRT in 2027-01.",
+      "clarify": [
+        "intent"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT for July 2027.",
+      "clarify": [
+        "intent"
+      ]
+    },
+    {
+      "text": "Add 50G messaging from SEA to NRT by July 2027.",
+      "clarify": [
+        "intent"
+      ]
+    }
+  ]
+}

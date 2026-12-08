@@ -1,0 +1,63 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      pgtest:
+        image: postgres:17
+        env:
+          POSTGRES_DB: planner_test
+          POSTGRES_USER: planner
+          POSTGRES_PASSWORD: planner-test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U planner -d planner_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: make install
+      - run: uv sync --locked --extra analytics
+      - name: Check formatting, types, Python tests, and live PostgreSQL behavior
+        env:
+          BACKBONE_TEST_POSTGRES_URL: postgresql://planner:planner-test@127.0.0.1:${{ job.services.pgtest.ports[5432] }}/planner_test
+        run: make lint test typecheck
+      - name: Reproduce the packaged TCP replay
+        run: uv run --locked python scripts/verification_evidence.py
+      - name: Start PostgreSQL and the packaged application
+        run: |
+          docker compose config --quiet
+          docker compose up --detach --build db planner
+      - name: Verify a queued job survives application recreation
+        run: |
+          receipt="$RUNNER_TEMP/planner-job.json"
+          python scripts/verification_api.py --database postgresql --phase enqueue --receipt "$receipt"
+          docker compose up --detach --force-recreate --no-build planner
+          python scripts/verification_api.py --database postgresql --phase assert-queued --receipt "$receipt"
+          docker compose up --detach --no-build worker
+          python scripts/verification_api.py --database postgresql --phase assert-complete --receipt "$receipt"
+          docker compose up --detach --force-recreate --no-build planner worker
+          python scripts/verification_api.py --database postgresql --phase after-restart --receipt "$receipt"
+      - name: Verify the planning workflow through Compose
+        run: python scripts/verification_api.py --database postgresql --jobs
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove the CI containers and volume
+        if: always()
+        run: docker compose down --volumes

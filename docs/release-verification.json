@@ -1,0 +1,107 @@
+{
+  "source_sha256": "583be8877af57a47329e0e4906faf43a661f3009805953c2203523f1b120cde5",
+  "source_file_count": 99,
+  "passes": [
+    {
+      "pass": 1,
+      "native_database": "sqlite",
+      "passed": 80,
+      "skipped": 3,
+      "engine_coverage_pct": 95.5,
+      "workflow_seconds": 3.441,
+      "full_sweep_fresh_seconds": 41.656,
+      "full_sweep_reuse_seconds": 7.266
+    },
+    {
+      "pass": 2,
+      "native_database": "postgresql",
+      "passed": 83,
+      "skipped": 0,
+      "engine_coverage_pct": 95.5,
+      "workflow_seconds": 4.223,
+      "full_sweep_fresh_seconds": 35.367,
+      "full_sweep_reuse_seconds": 6.22
+    },
+    {
+      "pass": 3,
+      "native_database": "sqlite",
+      "passed": 80,
+      "skipped": 3,
+      "engine_coverage_pct": 95.5,
+      "workflow_seconds": 2.742,
+      "full_sweep_fresh_seconds": 31.524,
+      "full_sweep_reuse_seconds": 5.816
+    }
+  ],
+  "stable_results_equal": true,
+  "stable_results": {
+    "http": {
+      "january_load_before_gbps": 324.0,
+      "january_load_after_gbps": 324.0,
+      "capacity_before_gbps": 400,
+      "capacity_after_gbps": 800.0,
+      "peak_before": 1.685730501632002,
+      "peak_after": 0.842865250816001,
+      "required_capacity_gbps": 749.2135562808897,
+      "baseline_exhaustion": "2027-07-01",
+      "baseline_order_by": "2026-07-01",
+      "request_affected_links": 4,
+      "request_stranded_gbps": 0.0,
+      "routing_cost_test_normal_load_before_gbps": 364.20103430321035,
+      "routing_cost_test_normal_load_after_gbps": 674.2922006528008,
+      "seattle_site_outage_stranded_gbps_before_and_after_capacity_edit": 273.0,
+      "scale_sites": 1000,
+      "scale_links": 4012,
+      "override_baseline_matches": true,
+      "fitted_p50_required_gbps": 487.94502470177747,
+      "fitted_p90_stress_required_gbps": 519.385389577111,
+      "parsed_demand_gbps": 400.0,
+      "parser_preview_wrote_no_audit_events": true,
+      "modeled_archive_cut_rerouted_site_pairs": 40,
+      "routed_probes_correlated_to_pac2_incident": 2,
+      "pac2_incident_peak_utilization": 0.9925185085962474
+    },
+    "browser": {
+      "browser_version": "158.0.8127.0",
+      "capacity_delta_gbps": 400,
+      "surviving_peak_before": 1.685730501632002,
+      "surviving_peak_after": 0.842865250816001,
+      "browser_diff_row": "SJC \u2192 ICN PAC-SJC-ICN-F +400 Gbps -84.3 pp -400 Gbps -314.3 Gbps \u2014 n1-links:PAC-SEA-NRT",
+      "request_affected_links": 4,
+      "historical_run_immutable": true,
+      "mobile_navigation": true,
+      "expanded_features": true,
+      "temporary_launch_added_peak_gbps": 325.5,
+      "fitted_p90_stress_required_gbps": 828.3491710722434
+    },
+    "tcp": {
+      "held_out_uniform_median_error_pct": 204.181,
+      "held_out_calibrated_median_error_pct": 5.995,
+      "cut_static_pin_median_error_pct": 76.163,
+      "cut_payload_received_on_survivor_bytes": 1405865,
+      "cut_calibrated_median_error_pct": 0.0,
+      "reproduced_packaged_tcp_record": true
+    },
+    "request_parser": {
+      "proposals": 24,
+      "exact_proposals": 24,
+      "clarifications": 28,
+      "exact_clarifications": 28,
+      "total": 52,
+      "exact": 52,
+      "failures": []
+    },
+    "forecast_backtest": [
+      " 4 weeks | 81/105 series wins | 21/21 pairs majority of services | median baseline WAPE 4.22% | median trend WAPE 3.39%",
+      "12 weeks | 40/105 series wins | 4/21 pairs majority of services | median baseline WAPE 10.18% | median trend WAPE 10.26%"
+    ],
+    "benchmark_workload": {
+      "sites": 1000,
+      "directed_links": 4012,
+      "failure_cases": 2681,
+      "demand_pairs": 12,
+      "snapshots": 12,
+      "workers": 4
+    }
+  }
+}
