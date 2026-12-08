@@ -273,6 +273,11 @@ class Walkthrough:
         assert 0 <= telemetry["scoring"]["precision"] <= 1
         assert 0 <= telemetry["scoring"]["recall"] <= 1
         expect(page.get_by_role("img", name=re.compile("Utilization heatmap"))).to_be_visible()
+        incident = page.get_by_role("region", name="Route-aware incident")
+        expect(incident.get_by_text("Path and time overlap", exact=True)).to_have_count(2)
+        expect(incident.get_by_text("Off the incident path", exact=True)).to_have_count(1)
+        if self.screenshots is not None:
+            incident.screenshot(path=self.screenshots / "operations.png", animations="disabled")
         scaled = page.get_by_role("button", name="Scaled", exact=True)
         scaled.click()
         expect(scaled).to_have_attribute("aria-pressed", "true")
