@@ -50,13 +50,16 @@ def main() -> None:
     ax.set_ylabel("Gbps", color=ink)
     ax.plot(months, cut, color=teal, linewidth=3, label="Seattle–Tokyo cable cut", zorder=4)
     ax.plot(months, normal, color=steel, linewidth=2.5, label="Normal routing", zorder=3)
-    for capacity, color in ((existing, red), (upgraded, "#4F6855")):
+    for capacity, color, x, offset in (
+        (existing, red, months[14], -15),
+        (upgraded, "#4F6855", months[0], 6),
+    ):
         budget = capacity * limit
         ax.axhline(budget, color=color, linestyle=(0, (5, 4)), linewidth=1.3)
         ax.annotate(
             f"{budget:g} Gbps failure budget  ·  {capacity:g}G installed",
-            (months[0], budget),
-            xytext=(3, 6),
+            (x, budget),
+            xytext=(3, offset),
             textcoords="offset points",
             color=color,
             fontsize=10,

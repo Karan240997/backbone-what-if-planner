@@ -17,7 +17,7 @@ uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1
 1. Start in **Scenario workspace**. Read the four metrics above the map. In the default three-year sweep they show **3 overloaded directed links**, **0 Gbps stranded**, **900 Gbps recommended capacity**, and **39 failure cases**.
 2. Use the switches at the top left of the map. **Failure peak** displays each direction's maximum utilization across the tested failures and months. **Normal peak** uses the normal run across the horizon. **Case snapshot** selects one month and one operating condition for the whole map. Use it when you need to tell where traffic went in a specific failure.
 3. Click or keyboard-focus a circuit stroke and press **Enter** to inspect the selected direction. The label **SJC → ICN** means San Jose to Seoul. The reverse direction is a separate result. Dashed map strokes identify subsea circuits. Use the legend for load, failure limit, and disabled styling. **All regions** and **All link types** filter the map view.
-4. Below the map, open **Run details** to identify the saved scenario, topology, demand and engine versions. Use **Copy link** after the run appears to reopen that run on the same planner installation. **Open baseline** returns to the unedited network.
+4. Below the map, open **Run details** to identify the saved scenario, topology, demand and engine versions. After a branch simulation completes, **Copy link** includes its saved run ID so another operator on the same installation can reopen it. Copying the default baseline view reopens the current default. **Open baseline** returns to the unedited network.
 
 ## 2. Trace a cable outage
 
@@ -29,7 +29,7 @@ uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1
 
 3. Read **364.2 Gbps** in normal operation and **674.3 Gbps** under the cut on the surviving SJC → ICN direction. The increase is about **310.1 Gbps**. Its 400 Gbps installed capacity and 90% failure limit give a 360 Gbps planning budget. The snapshot can show **0 Gbps stranded** while the surviving direction is over its budget, because the routing model still finds a path.
 4. In **Capacity results → Upgrade plan**, look for `PAC-SJC-ICN-F`. The first monthly breach is July 2027. A 12-month assumed lead time makes the order date July 2026. The late-horizon calculation is `674.3 / 0.90 ≈ 749.2 Gbps` required, rounded to an extra 400 Gbps purchase from 400 Gbps installed.
-5. To investigate reachability instead, open **Scenario examples → Load capacity and reachability test** and run it. Choose **Case snapshot → Single site failure · ICN** and inspect **Demand impact** below the map. The table marks an unavailable path as **Unreachable**. Restore path or service endpoint diversity for the affected demand before sizing capacity.
+5. To investigate reachability instead, open **Scenario examples → Load capacity and reachability test** and run it. Choose **Case snapshot → Single site failure · ICN** and read the stranded total for that specific month and case. Then open **Demand impact** below the map. That table summarizes each pair's worst result across the selected failures in the final month. It can mark a pair **Unreachable** even while the map displays a different case. Restore path or service endpoint diversity for the affected demand before sizing capacity.
 
 ## 3. Compare a capacity addition with a route change
 
