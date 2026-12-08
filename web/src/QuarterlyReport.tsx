@@ -10,6 +10,7 @@ interface Quarter {
 }
 
 export function downloadCsv(filename: string, headings: string[], rows: unknown[][]) {
+  // Spreadsheet programs can evaluate text cells that begin with formula characters. Keep link labels as text.
   const sanitize = (value: unknown) => {
     const raw = String(value ?? '');
     const safe = typeof value !== 'number' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
@@ -28,6 +29,7 @@ function quarters(links: CapacityPlan[]): Quarter[] {
   const grouped = new Map<string, Quarter>();
   for (const link of links) {
     if (link.add_gbps <= 0) continue;
+    // Lead time can move an order into an earlier quarter than the first limit breach.
     const [year, month] = (link.order_by ?? '').split('-');
     const quarter = Math.ceil(Number(month) / 3);
     const firstMonth = quarter ? `${year}-${String((quarter - 1) * 3 + 1).padStart(2, '0')}` : '9999';

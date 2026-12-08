@@ -1,4 +1,4 @@
-"""Build the portable reviewer application from the same snapshots served by the API."""
+"""Build the portable Pacific capacity walkthrough using snapshots from the shared engine."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from api.planning import demo_config, demo_data, failure_snapshot, run_inputs
 from api.schemas import RunInput
 
 ROOT = Path(__file__).resolve().parents[1]
+# The first case is the baseline for the browser’s load-shift calculation.
 CASES = [
     ("normal", "Normal operation", "See the traffic each cable carries before a failure."),
     (
@@ -47,6 +48,7 @@ def records() -> list[dict]:
             focus = snap["links"][FOCUS]
             active = [v for v in snap["links"].values() if v["active"]]
             busiest = sorted(active, key=lambda v: -v["load_gbps"])[:3]
+            # The API reports one demand row per service. The walkthrough groups those rows by site pair.
             stranded: Counter[tuple[str, str]] = Counter()
             for pair in snap["pairs"]:
                 stranded[(pair["source"], pair["target"])] += pair["stranded_gbps"]

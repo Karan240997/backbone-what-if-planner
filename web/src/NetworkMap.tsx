@@ -84,6 +84,7 @@ export function NetworkMap({ topology, plans, selected, selectLink, thresholds, 
     queryFn: () => loadSnapshot(inspectedRun!.id, selectedFailure, caseOffset, episode?.id),
     enabled: Boolean(inspectedRun),
   });
+  // Use the same month and launch window for both loads so the inspector isolates the failure effect.
   const normalSnapshot = useQuery({
     queryKey: ['run-failure', inspectedRun?.id, 'normal', caseOffset, episode?.id],
     queryFn: () => loadSnapshot(inspectedRun!.id, 'normal', caseOffset, episode?.id),
@@ -100,6 +101,7 @@ export function NetworkMap({ topology, plans, selected, selectLink, thresholds, 
     return mode === 'failure' ? row?.failure_peak_utilization : row?.normal_peak_utilization;
   };
   const visible = topology.links.filter(link => (kind === 'all' || link.kind === kind) && (region === 'all' || [link.source, link.target].some(id => byId.get(id)?.region === region)));
+  // One map stroke can represent both directions of a physical circuit. The selected link ID keeps the direction.
   const circuits = new Map<string, Link[]>();
   visible.forEach(link => {
     const key = link.physical_id || link.id;

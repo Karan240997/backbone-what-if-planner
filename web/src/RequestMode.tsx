@@ -46,6 +46,7 @@ export function RequestMode({ topology, config, scenario, ensureScenario, inspec
     finally { setParsing(false); }
   }
 
+  // Review only fills the demand form. The operator submits the proposed change with Evaluate request.
   function applyProposal() {
     if (!triedRequest) return;
     const { source, target, service, extra_gbps, start_month } = triedRequest;

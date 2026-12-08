@@ -43,6 +43,7 @@ function locationUrl(location: Location) {
   return url;
 }
 
+// Failure sets and overrides can arrive in a different order on imported runs. Sort them before comparing inputs.
 function runOptions(run: Run): Options {
   return {
     growth_case: run.growth_case,
@@ -92,6 +93,7 @@ export default function App() {
   }
   const scenarioRef = useRef<Promise<Scenario> | null>(null);
 
+  // A job can finish during navigation. Read the current destination from the ref inside completion callbacks.
   function navigate(next: Partial<Location>, replace = false) {
     const destination = { ...locationRef.current, ...next };
     window.history[replace ? 'replaceState' : 'pushState'](null, '', locationUrl(destination));
@@ -132,12 +134,14 @@ export default function App() {
   const requestedReference = useQuery({ queryKey: ['run', location.against], queryFn: () => api.run(location.against!), enabled: Boolean(active && location.against && onWorkspace) });
   const comparator = location.against ? requestedReference.data : defaultMatched ? baseRun : matchingBase.data;
   const match = Boolean(active && comparator && matchingOptions(active, comparator));
+  // A service request needs its pre-request topology. Comparing it with the unedited network can mix two changes.
   const referenceValid = Boolean(match && !comparator?.inputs?.additional_demand && (!isDemandRun || (location.against && active?.provenance.topology_version === comparator?.provenance.topology_version)));
   const againstId = referenceValid ? comparator?.id : undefined;
   const mismatch = Boolean(active && comparator && !referenceValid);
   const diff = useQuery({ queryKey: ['diff', active?.id, againstId], queryFn: () => api.diff(active!.id, againstId!), enabled: Boolean(active && againstId) && onWorkspace });
   const shownRun = active ?? (location.guide && preparedGuides[location.guide] ? undefined : baseRun);
   const topology = location.scenario ? branch.data : baseTopology.data;
+  // Results use the frozen run topology. The editor opens the current branch even when viewing an older run.
   const mapTopology = active ? historicalTopology.data : topology;
   const scenario = scenarioQuery.data;
   const selected = topology?.links.find(link => link.id === selectedId);
@@ -183,6 +187,7 @@ export default function App() {
     query.setQueryData(['scenario', current.id], saved);
     const updated = await api.topology(current.id);
     query.setQueryData(['topology', current.id], updated);
+    // Leave the previous run available by ID and return the active view to the edited branch.
     navigate({ scenario: current.id, run: null, against: null }, true);
     const id = edits.links?.[0]?.id ?? edits.add_links?.[0]?.id;
     if (id) setSelectedId(id);
