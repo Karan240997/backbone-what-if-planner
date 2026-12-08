@@ -30,6 +30,7 @@ class FittedDemandProjection:
             if self.base_totals[key] == 0:
                 projected.append(demand)
                 continue
+            # Assign each demand to its origin-region group once, including cross-region traffic.
             share = demand.gbps / self.base_totals[key]
             projected.append(replace(demand, gbps=share * self.targets[key][offset]))
         return tuple(projected)

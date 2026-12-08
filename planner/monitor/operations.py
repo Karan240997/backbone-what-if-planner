@@ -213,6 +213,7 @@ def _incident(
         levels = [counters[event.series_id][index] or 0.0 for index in updated]
         peaks.append((max(levels), links[event.series_id].capacity_gbps))
     for probe in probes:
+        # Use each hot link's own interval. The merged window can contain gaps for that link.
         if any(
             event.series_id in probe["route_link_ids"]
             and any(
@@ -249,7 +250,7 @@ def _planning_signals(
 ) -> tuple[FailureExposure, Runway]:
     group = "PAC-2"
     cut = plan.with_failure(Failure("loss-pac-2", disabled_srlgs=frozenset((group,))))
-    # Test the observed peak window against an additional hypothetical asset loss.
+    # Keep the temporary surge for the failure test. The purchasing forecast starts at steady demand.
     stress = cut.simulate(_demands_at(base, PACIFIC_SURGE.start))
     worst = max(
         (item for item in stress.links.values() if item.active), key=lambda item: item.utilization or 0.0

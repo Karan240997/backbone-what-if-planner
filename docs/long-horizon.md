@@ -1,32 +1,37 @@
-# Fitting a monthly busy-hour forecast
+# Monthly busy-hour forecast and capacity inputs
 
-The long-horizon forecast explorer fits an annualized growth rate by service and originating region. It exposes monthly central estimates and uncertainty bands for 1 to 60 months. The planner can size capacity with those fitted forecasts or with the configured low, expected, and high growth scenarios.
+The forecast explorer fits an annualized growth rate by service and origin region. It produces monthly demand estimates for 1 to 60 months. The planner can also size links with configured growth scenarios.
 
-## From demand to a target
+## Build the demand target
 
-Aggregate service rates for a source–destination pair at the same timestamp before looking for a busy hour. Then find each local day's maximum hourly average and compute the 95th percentile of daily busy hours within a complete calendar month. The implementation in `planner/data/traffic.py` handles 23- and 25-hour daylight-saving days and drops incomplete months.
+Sum concurrent service rates for the same origin and destination, then find the largest hourly mean within each local day. For example, backups and streaming peak at different times.
 
-The demo synthesizes daily busy-hour rates for each service and originating region. Those generated daily peaks are aggregated into 59 monthly P95 observations ending in November 2026. The service and regional scales come from the same seeded topology demand used by the planner. The synthetic history includes known drift, seasonality, and noise. The history and backtest scores demonstrate how the workflow behaves under controlled assumptions.
+| Local time | Backups | Streaming | Total |
+| --- | ---: | ---: | ---: |
+| 02:00 | 80 Gbps | 5 Gbps | 85 Gbps |
+| 20:00 | 10 Gbps | 90 Gbps | 100 Gbps |
 
-## Fit and uncertainty
+The day's busy hour is 100 Gbps when all other hours are lower. Adding the two individual service peaks would give 170 Gbps, a load that never occurred in this example. Compute the P95 of those daily busy-hour rates across a complete month. The ingestion functions check the hourly grid and account for 23- and 25-hour days when clocks change. Check coverage of expected service feeds upstream, since the presence of an hourly aggregate alone cannot prove all its services were reported. [Aligned rates](../planner/data/traffic.py#L133) · [Monthly completeness](../planner/data/traffic.py#L194) · [Weekly DuckDB equivalent](../planner/data/busy_hour.sql)
 
-Fit (\log y_t = \alpha + \beta t + \epsilon_t), where (t) is a calendar month index. Convert the fitted monthly slope to annual growth with (e^{12\beta}-1). A fitted 40% yearly rate multiplies the trend by about 1.4 each year, so the year-five multiplier is about 5.38.
+The demo generates daily busy-hour rates directly for each service and origin region, using the same service and regional scales as the planning topology. The generator combines drift, seasonality and seeded noise into 59 monthly P95 observations ending in November 2026. [Demo history](../planner/forecast/long_horizon.py#L205)
 
-The P50 is the median of the fitted log-normal predictive distribution. P10 and P90 add log-scale residual uncertainty and uncertainty in the fitted slope. The annual growth interval is a separate approximate two-sided 90% interval for the slope. Both intervals assume independent, normal log residuals and a stable trend. Policy changes, rehoming, and new services are handled as explicit scenarios. They are outside the model's reported uncertainty.
+## Fit the monthly trend
 
-The held-out rolling backtest fits only months observed by each forecast origin, then measures WAPE and upper-bound coverage 12 and 24 months ahead. The demo APAC streaming series yields estimated annual growth of 40.1% with 12- and 24-month WAPE of 5.1% and 6.4%. P90 coverage is 95.8% and 100%, respectively, across 24 and 12 forecast origins. These estimates vary by series and window, and the 24-month sample is small.
+The model fits $\log y_t = \alpha + \beta t + \epsilon_t$, where $t$ counts calendar months. Annual growth is $e^{12\beta}-1$. A fitted 40% annual rate multiplies the trend by about 5.38 after five years.
 
-When there are fewer than 24 observations, or the input includes zero demand that cannot be logged, the forecast uses the last observed level and declared annual rate. P10 and P90 are unavailable in that case. Operators should treat statistics from sparse or structurally changed histories with care.
+P50 is the median demand estimate for a future month. P10 and P90 reflect residual variation and estimated trend uncertainty on the log scale. The annual growth interval is a separate approximate two-sided 90% confidence interval for the fitted rate. These estimates assume independent normal log residuals and a stable slope. Demand shifts such as a new application launch can be represented explicitly in a scenario. [Trend and interval calculation](../planner/forecast/long_horizon.py#L72)
 
-## Use the fitted forecasts for sizing
+Rolling origins fit only the observations available at each cutoff and score 12 and 24 months ahead. The synthetic APAC streaming example estimates 40.1% annual growth. Its 12-month WAPE is 5.1%, with 95.8% of actuals at or below the P90 bound over 24 origins. Its 24-month WAPE is 6.4% and its observed upper-bound coverage is 100% over 12 origins. Treat the 24-month coverage as a result for a small synthetic sample. [Rolling backtest](../planner/forecast/long_horizon.py#L108)
 
-Select **Fitted P50** or **Fitted P90 stress** in the workspace demand growth control. Both cases use the synthetic monthly archive through November 2026. For each calendar month in a run, the planner allocates each service and origin-region forecast to its directed site pairs using their shares of the starting demand. It routes the resulting demand vector together through normal operation and each selected failure. Every group total is allocated once, including traffic that crosses into another region. Site-pair shares stay fixed through the forecast.
+With fewer than 24 observations or a zero-valued target, the model projects the latest observed value at the declared rate. Its P10 and P90 are unavailable for that history. [Fit eligibility](../planner/forecast/long_horizon.py#L89)
 
-**Fitted P50** uses each group's forecast median. **Fitted P90 stress** applies all group P90 bounds together. The stress case assumes those modeled upper values occur simultaneously in the planning snapshot. The model does not estimate cross-group dependence or a percentile for total link load. A link that meets this stress test therefore has no claimed 90% coverage. The P95 busy-hour target describes how historical demand is summarized. P50 and P90 describe uncertainty when forecasting that monthly target.
+## Allocate projected demand to routes
 
-A group with sparse or zero-containing history uses the declared-rate central fallback in either sizing case. The run response lists each fallback group. Traffic absent from the starting demand has no fitted site-pair allocation. The structured demand request can add that traffic explicitly. Use a configured growth scenario to apply custom annual service rates.
+Select **Fitted P50** or **Fitted P90 stress** in the workspace. For each month, the planner allocates the forecast total of each service and origin region across site pairs by their starting demand shares. For example, a regional service forecast of 300 Gbps and starting shares of 60% and 40% produce two demands of 180 and 120 Gbps. The group total is assigned once, including demand toward another region. The planner routes one combined demand vector through normal forwarding and each selected failure. [Group totals and allocation](../planner/forecast/sizing.py#L23)
 
-Run provenance records the model and source versions, archive cutoff, selected percentile, and input hash. The windows are calendar-aligned. A 60-month run starting in January 2027 sizes January 2027 through December 2031. Fitting uses only the fixed archive regardless of the selected planning start date.
+**Fitted P50** applies each group's median. **Fitted P90 stress** applies the upper bounds of all groups in the same month. Because cross-group dependence is unmodeled, the resulting link loads have no network-wide percentile. P95 describes the historical busy-hour target. P50 or P90 describes the future estimate of that target. [Sizing provenance](../planner/forecast/sizing.py#L48)
+
+The run records the model, source, archive cutoff, selected percentile and input hash. It lists any group using the declared-rate fallback. A 60-month run starting in January 2027 sizes January 2027 through December 2031, using the same fixed training history. [Projection construction](../planner/forecast/sizing.py#L70)
 
 ## Reproduce a forecast
 
@@ -36,4 +41,4 @@ GET /api/forecasts/long-horizon?service=media-streaming&region=APAC&start_month=
 GET /api/baseline/run?growth_case=fitted-p90&horizon_months=60
 ```
 
-The generic `fit_long_forecast` function also accepts caller-supplied monthly P95 observations. The traffic and Parquet ingestion paths can be used to construct observed targets when authorized archives are available.
+To fit your own history, give `fit_long_forecast` one P95 demand observation per calendar month. [Forecast entry point](../planner/forecast/long_horizon.py#L140)

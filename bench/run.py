@@ -30,6 +30,7 @@ def _initialize(topology: Topology, demands: tuple[Demand, ...], reuse_destinati
     _worker_demands = demands
     _worker_baseline = RoutingPlan(topology) if reuse_destinations else None
     if _worker_baseline is not None:
+        # Include the initial route build in the timed sweep and reuse its cache within this worker.
         _worker_baseline.simulate(demands)
 
 

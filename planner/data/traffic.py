@@ -172,6 +172,7 @@ def daily_busy_hours(
     for (source, destination, local_day), intervals in daily.items():
         midnight = datetime.combine(local_day, datetime.min.time(), tzinfo=zone)
         next_midnight = midnight + timedelta(days=1)
+        # Local midnight boundaries can be 23 or 25 actual hours apart.
         elapsed = next_midnight.astimezone(UTC) - midnight.astimezone(UTC)
         if len(intervals) != elapsed // timedelta(hours=1):
             continue

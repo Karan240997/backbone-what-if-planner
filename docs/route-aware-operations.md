@@ -1,24 +1,28 @@
 # Route-aware operations replay
 
-The operations replay uses the same 12-site topology and routing engine as the planning workspace. Its link counters and application probes are reproducible synthetic observations. A distinct seeded latency series follows each configured service and OD probe, while the engine places each interval's traffic demand onto directed links. The two measurements are aligned at five-minute timestamps.
+The replay uses the planner's 12-site topology and engine. Every five minutes it places synthetic traffic onto directed links. Separately generated application probes have service, origin, destination and p95 latency. The engine supplies the link IDs for each probe's path, so the incident join can use both direction and time. [Replay generation](../planner/monitor/operations.py#L287) · [Path and probe samples](../planner/monitor/operations.py#L155)
 
-## From signal to incident
+```mermaid
+flowchart TD
+    W["Exclude scheduled maintenance windows"] --> U["Link utilization above 80% for three polls"]
+    U --> G["Group overlapping hot links by SRLG or site"]
+    G --> C{"Probe on a hot direction at the same time?"}
+    P["Probe p95 over 30% above its baseline"] --> C
+    C -->|"Yes"| H["High-severity incident"]
+    C -->|"No"| L["Link warning"]
+```
 
-- A link is hot after three consecutive samples above 80% utilization. Overlapping detections on links in the same primary shared-risk link group are rolled into one incident. If a link has no SRLG the source site is its grouping key.
-- Scheduled maintenance masks observations from paging during the matching resource and time window. The display keeps the affected link IDs and suppression reason.
-- A route-matched service with a simultaneous p95 increase above 30% raises incident severity to high. The join checks the routing engine's link fractions and overlapping sample times. Latency changes elsewhere do not raise this incident's severity. Temporal correlation and route membership narrow down the investigation. They do not establish a root cause.
-- The report identifies the largest excess above the demo's 70% normal policy across any implicated direction. Reporting a maximum avoids counting traffic multiple times as it traverses links.
-- A missing counter is represented by an unavailable path-utilization sample. After more than 15 minutes without a poll the interface is flagged stale.
+The grouping key is the link's primary shared-risk link group, or its source site for an ungrouped link. A merged incident can span several link windows, so the probe join checks each implicated direction's own intervals. The reported policy excess is the largest directional load above the 70% operating target. This avoids adding the same traffic again at its next hop. A stale counter stays unavailable on the path chart, with a separate flag after 15 minutes. [Grouping and incident logic](../planner/monitor/operations.py#L140)
 
-## What the fixture shows
-
-| Signal | Result |
+| Replay input | Report outcome |
 | --- | --- |
-| PAC-2 incident | Both San Jose–Seoul directions group under one high-severity incident with 99.3% peak utilization. Correlated streaming p95 rises 54.3% San Jose → Seoul and 42.7% Seoul → San Jose. |
-| Comparison probe | Tokyo → Singapore p95 also rises 44.0%, but its route does not cross the PAC-2 incident links. |
-| Maintenance | Planned EU-WEST work suppresses both hot Dublin–London directions. |
-| Hypothetical failure exposure | During the Pacific traffic surge, a simulated PAC-2 loss would move enough load to Seattle → Tokyo to reach 136% utilization. The model keeps all traffic reachable, although surviving capacity would be overloaded. |
-| Conditional capacity runway | Under a separate steady-demand forecast of 35% annual growth, the first Seattle → Tokyo breach is May 2027 with a May 2026 order-by date. The 90-day runway alert is inactive for the replay date. |
-| Stale telemetry | Tokyo → Singapore's counter is 20 minutes old at the final sample. |
+| San Jose ↔ Seoul hot in both directions under PAC-2 | One high-severity incident with **99.3%** peak utilization. The routed streaming probes rise **54.3%** and **42.7%** above their reference p95. |
+| Tokyo → Singapore probe rises **44.0%** in the same window | Its route follows a different link, so the spike does not raise the PAC-2 incident severity. |
+| Dublin ↔ London hot during EU-WEST maintenance | Both directions are retained in the suppression record. |
+| Tokyo → Singapore counter stops reporting | Its final reading is **20 minutes** old at the end of the replay. |
 
-Access the replay through the telemetry view or `GET /api/evidence/operations`. The synthetic observations support a repeatable walkthrough. The forecast and simulated failure describe conditional exposure independently of the observed replay signals.
+The aligned PAC-2 evidence narrows the investigation to a time and set of links. Establishing a root cause would need additional observations such as queues or packet loss.
+
+The API includes two conditional planning signals. If PAC-2 fails during the temporary surge, the engine routes Seattle → Tokyo to **136%** of installed capacity with all demand still reachable. Under a separate 35% annual steady-growth case, that direction crosses its failure policy limit in **May 2027** when tested with PAC-2 unavailable. Its 12-month lead time gives a **May 2026** order-by date. These results use different demand assumptions and answer different questions. [Failure and sizing calculations](../planner/monitor/operations.py#L245)
+
+Open the telemetry view or call `GET /api/evidence/operations` to inspect the signals and timestamps.

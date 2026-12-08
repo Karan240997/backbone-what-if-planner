@@ -66,8 +66,7 @@ US_CITY_PAIRS = ("SJC to LAX", "SJC to SEA", "LAX to DFW", "IAD to JFK")
 EU_CITY_PAIRS = ("LHR to AMS", "AMS to FRA", "FRA to CDG", "LHR to DUB")
 APAC_CITY_PAIRS = ("SIN to NRT", "NRT to ICN", "SIN to HKG", "SYD to SIN")
 CITY_PAIRS = (US_CITY_PAIRS, EU_CITY_PAIRS, APAC_CITY_PAIRS)
-# The labeled truth includes a weak incident to expose a false negative.
-# A sustained benign traffic move contributes an unmatched detection.
+# Include a weak incident and a benign shift to exercise misses and false alarms in the scoring.
 EXAMPLE_EVENTS = (
     (0, 1 / 5, 0.25, "Rerouted traffic"),
     (1, 1 / 3, -0.25, "Fiber cut"),

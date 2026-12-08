@@ -25,6 +25,7 @@ def write_hourly_snapshot(path: Path, samples: Iterable[TrafficSample]) -> None:
         if timestamp.second or timestamp.microsecond or timestamp.minute not in (0, 15, 30, 45):
             raise ValueError("Hourly rates must align to a supported timezone offset")
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Publish the snapshot directory only after every partition has finished writing.
     with TemporaryDirectory(dir=path.parent) as workspace, duckdb.connect() as db:
         db.execute("SET timezone = 'UTC'")
         staged_path = Path(workspace) / "snapshot"

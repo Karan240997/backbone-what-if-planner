@@ -1,41 +1,38 @@
-# What a reviewer can verify
+# Standards and validation evidence
 
-The Pacific case asks a representative planning question. An operator has two subsea routes, a service forecast, a failure policy, and a procurement lead time. The operator must identify the surviving bottleneck before ordering a circuit. Site names are geographic. The network, thresholds, costs and forecast in that case are project inputs. No employer network, traffic, savings or incident records were used.
+The planner models a capacity decision after traffic has rerouted. It represents shared physical risks, measures the resulting directed link loads against operator-selected policies, and reports when capacity is needed. Procurement lead times, thresholds and growth scenarios in the Pacific example are supplied project inputs.
 
-## A real incident behind the planning question
+In March 2024, damage to four submarine cables disrupted service across 13 African countries. The Internet Society reports that SEACOM rerouted traffic after two partner networks were affected. The event illustrates why a capacity plan needs both shared-risk inventories and an estimate of diverted demand. The Pacific scenario uses a separate synthetic topology. [Internet Society outage report](https://www.internetsociety.org/resources/doc/2024/2024-west-africa-submarine-cable-outage-report/) · [Cloudflare traffic observations](https://blog.cloudflare.com/undersea-cable-failures-cause-internet-disruptions-across-africa-march-14-2024/)
 
-On 14 March 2024, damage to four submarine cables disrupted service across 13 African countries. The Internet Society reports that SEACOM rerouted traffic after two partner networks were affected, even though its own cable avoided direct damage. That event gives a planner two specific questions. Which seemingly independent paths share a physical risk? What headroom is available when a partner diverts traffic? The portfolio app lets a reviewer test those questions on a synthetic Pacific network. Reconstructing the West African outage itself would require the actual operator topology, traffic, timing and policies. [Internet Society outage report](https://www.internetsociety.org/resources/doc/2024/2024-west-africa-submarine-cable-outage-report/) · [Cloudflare’s traffic observations](https://blog.cloudflare.com/undersea-cable-failures-cause-internet-disruptions-across-africa-march-14-2024/)
+## Network design basis
 
-## Engineering basis
-
-| Design choice | How the project uses it | Reference |
+| Concept | How the model uses it | Reference |
 | --- | --- | --- |
-| Shared-risk link groups | Remove every directed member of a group together. Two circuits on one cable can fail in the same event. | [RFC 4202 §2.3](https://datatracker.ietf.org/doc/html/rfc4202#section-2.3) |
-| Hop-by-hop ECMP | Split aggregate demand among equal-cost eligible next hops. A few large flows can make actual byte shares unequal. | [RFC 2992](https://datatracker.ietf.org/doc/html/rfc2992) |
-| TE attributes | Store directed capacity and routing metric separately. Only a metric or topology change can move traffic in this model. | [RFC 3630 §2.5](https://datatracker.ietf.org/doc/html/rfc3630#section-2.5) |
-| Counter discontinuities | Drop invalid intervals before converting an octet delta into an interval rate. Preserve the distinction between missing data and zero measured traffic. | [RFC 8343 §5](https://datatracker.ietf.org/doc/html/rfc8343#section-5) |
+| Shared-risk link groups | Remove every directed member of the selected group. A single cable fault can disable multiple circuits. | [RFC 4202 §2.3](https://datatracker.ietf.org/doc/html/rfc4202#section-2.3) |
+| Equal-cost multipath | Split aggregate demand among eligible next hops. Per-flow hashing in a device can produce unequal byte totals when flow sizes differ. | [RFC 2992](https://datatracker.ietf.org/doc/html/rfc2992) |
+| Directional capacity and routing metric | Store capacity and path cost as separate attributes. Available paths and policy determine placement. Capacity determines utilization. | [RFC 3630 §2.5](https://datatracker.ietf.org/doc/html/rfc3630#section-2.5) |
+| Counter discontinuities | Treat reset boundaries and invalid samples as missing measurements when deriving rates. | [RFC 8343 §5](https://datatracker.ietf.org/doc/html/rfc8343#section-5) |
 
-These RFCs explain the network concepts. Operators choose their own service thresholds, hardware increments, installation lead times, restoration targets and risk tolerance. The app models steady-state forwarding after a fault. Protocol timers, packet loss, queuing, retransmits and vendor implementations need separate evidence.
+The RFCs describe network concepts and protocol attributes. The planner covers steady-state demand placement. Device validation of reconvergence, queueing, retransmission, and packet loss would require a separate experiment.
 
-## Three ways to test a capacity model
+## What each experiment establishes
 
-| Evidence | Independent quantity | Result | Boundary |
-| --- | --- | --- | --- |
-| Archive replay on real Abilene traffic | Archived routing matrix compared with paths computed from static directed weights | All 132 inter-router fraction vectors match. At the busiest clock hour all 30 directed reconstructed rates agree within the reported numerical tolerance. | The comparison shares the same traffic matrix. Actual interface counters were unavailable in these source files. |
-| TCP experiment with two relay paths on localhost | Application payload bytes counted by TCP receivers on both hops, separately from the model | Held-out median link error fell from 204.18% under uniform allocation to 6.00% after including the bulk class's pinned route. | This small deterministic localhost workload measures payload volume. Uneven flow hashes still matter. It does not establish production accuracy. |
-| Synthetic calibration fixture | Generated flow split and held-out generated link counters | Inspect before/after errors in the calibration view and reproduce with the tests. | The injected bias and observations share a simulated environment. |
+| Experiment | Comparison | Evidence |
+| --- | --- | --- |
+| Abilene replay | Compare paths from published static weights with the archival routing matrix. Both load calculations use the same measured origin–destination inputs. | 132 inter-router route vectors match. All 30 directed rates agree at the archive's busiest hour within numerical tolerance. [Abilene provenance and commands](public-replay.md) |
+| TCP relay experiment | Compare the model's byte predictions with application payload counted directly by separate receivers on both hops. | Held-out median link error fell from **204.18%** with uniform allocation to **6.00%** with an explicit bulk-traffic pin. [Captured experiment output](../bench/tcp-replay.json) |
+| Synthetic split calibration | Fit a split using generated flow samples and score against separate generated link rates. | The holdout median relative error fell from **53.53%** to **2.25%**. Both inputs belong to the same synthetic environment. [Calibration fixture](../planner/monitor/calibration.py#L41) |
+| Routing runtime | Compare fresh and reused plans on an unchanged graph and one-timestamp failure sweeps. | The 1,000-site case covers 2,681 failures and 12 demand pairs. Four workers took **25.817 s** with fresh plans and **5.679 s** with reuse on the recorded host. [Runner and checks](../bench/run.py#L73) · [Host and outcome](../bench/results.json) |
 
-The TCP experiment is deliberately capable of disagreeing with the planner. The simulator normally treats a failed pinned path as unavailable. The local relay switches bulk traffic to its backup. When A is offline, a model with the static pin predicts just 335,117 bytes on B. The sink actually receives 1,405,865 bytes. Selecting a backup pin for that failure reproduces the observed total. This check is a practical way to discover a missing failover policy before trusting a capacity order. The example declares the backup in the failure-specific experiment; the generic engine does not infer an operator's backup.
+## Validate a failover policy with local TCP
 
-The four link-level errors in the diamond include inbound and outbound observations of each branch. They represent two distinct load splits. The lightly used branch makes the percentage metric especially sensitive to small absolute changes. On the held-out case it carried 151,365 bytes versus 167,558.5 predicted with the policy. Report these volumes alongside the percentage. The measured 6.00% exceeds the project’s aspirational 5% median-error threshold on that holdout. The setup batch also exceeds it at 5.14%.
+The relay experiment uses local TCP sockets. It checks that each relay and sink count the same received payload and that the sinks collectively count all sent bytes. It uses deterministic 80-flow setup and holdout batches with different seeds. Device counters, headers and wall-clock throughput require different measurements. [Receiver and acknowledgements](../bench/tcp_replay.py#L66)
 
-## Reproduce the receiver experiment
+When relay A is closed, the local sender routes bulk traffic through B. A model that retains the unavailable bulk pin predicts **335,117 bytes** on B. The receiver observes **1,405,865 bytes**. Declaring the backup pin for this failure gives exact agreement with the tested sender behavior. A real network replay would supply the operator's failover policy.
 
-From the checkout, run:
+The four measured link totals come from two branches, each measured at two hops. Relative error on the lightly loaded branch is sensitive to small volumes. In the holdout, B received **151,365 bytes** and the pinned model predicted **167,558.5 bytes**. The overall median error exceeds the 5% design goal in both setup (**5.14%**) and holdout (**6.00%**). These figures characterize the local workload.
 
 ```bash
 uv run --locked python -m bench.tcp_replay --output /tmp/replay.json
 diff -u bench/tcp-replay.json /tmp/replay.json
 ```
-
-The runner binds ephemeral TCP ports on the loopback interface, records each incoming payload independently at the relay and sink, waits for end-to-end acknowledgements and verifies conservation. The setup and holdout batches contain 80 flows each and use different published seeds. The third case repeats the holdout with one branch closed. It reports application bytes; wall-clock throughput, TCP headers and device interface counters are outside its measurement. [Raw outcome table](../bench/tcp-replay.json) · [Source and independent-counter replay instructions](public-replay.md)

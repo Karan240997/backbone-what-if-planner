@@ -116,7 +116,7 @@ def _score(
     peaks: list[tuple[float, float]] = []
     for index, prediction, actual in origins:
         cutoff = index - horizon + 1
-        # The target for any prior origin used for calibration must already be observed.
+        # A 12-week forecast from last week still has 11 weeks before its residual is known.
         observed = residuals[: max(0, len(residuals) - horizon + 1)]
         point = prediction
         if len(observed) >= 8:
@@ -212,7 +212,7 @@ def demo_forecast(
         for model, cutoffs in predictions.items()
         for horizon in (1, 4, 12)
     ]
-    # Penalize underforecast bias and favor the simpler baseline when scores tie.
+    # Penalize systematic low estimates because they can delay a capacity order.
     selected = min(
         predictions,
         key=lambda model: sum(

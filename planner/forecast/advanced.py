@@ -41,6 +41,7 @@ def _features(history: Sequence[float]) -> list[float]:
 def gradient_boosting(history: Sequence[float], horizon: int) -> list[float]:
     ensemble = import_module("sklearn.ensemble")
     threading = import_module("threadpoolctl")
+    # Learn deviations around a moving demand level so the tree's output stays on a local scale.
     remainders = [history[index] - median(history[index - 4 : index]) for index in range(52, len(history))]
     features = [_features(history[:index]) for index in range(52, len(history))]
     model = ensemble.HistGradientBoostingRegressor(

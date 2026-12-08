@@ -392,6 +392,7 @@ def replay_abilene(archive_dir: Path) -> ReplayReport:
     )
     demand = _demand_average(observations, hour)
     simulation = plan.simulate(demand)
+    # Both calculations use the same demand. The reference fractions come from archive A.
     expected_load: dict[str, list[float]] = defaultdict(list)
     for entry in demand:
         for link_id, fraction in reference_fractions[entry.source, entry.target].items():
@@ -478,6 +479,7 @@ def read_link_counter_csv(path: Path, interval_minutes: int, width_bits: int = 6
         _cadence(poll_times, interval_minutes)
         result = clean_counters(observations, period_minutes=interval_minutes, width_bits=width_bits)
         for timestamp, rate in result.rates:
+            # A delta ending at this poll belongs to the demand bin that began one interval earlier.
             yield LinkRate(timestamp - timedelta(minutes=interval_minutes), link_id, rate)
 
 

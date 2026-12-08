@@ -3,6 +3,7 @@ WITH aligned AS (
            SUM(gbps) AS gbps
     FROM read_parquet($files, hive_partitioning = true)
     WHERE metric = 'hourly-demand'
+    -- Keep both UTC observations when the local fall-back hour repeats.
     GROUP BY source, destination, timestamp_utc, local_time
 ),
 daily_ranked AS (

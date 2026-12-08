@@ -27,7 +27,7 @@ def clean_counters(
     width_bits: int = 64,
     max_gbps: float | None = None,
 ) -> CleanCounters:
-    """Convert a single interface's monotonically increasing octets to Gbps."""
+    """Derive interface rates from cumulative octets and report rejected intervals."""
     if period_minutes <= 0 or width_bits not in (32, 64):
         raise ValueError("Counter width must be 32 or 64 bits and cadence must be positive")
     if max_gbps is not None and (not isfinite(max_gbps) or max_gbps <= 0):
@@ -54,6 +54,7 @@ def clean_counters(
             quality["duplicates"] += 1
             if unique[timestamp] is not None and unique[timestamp] != entry:
                 quality["conflicts"] += 1
+                # A conflicting reading invalidates both deltas adjacent to this poll.
                 unique[timestamp] = None
         else:
             unique[timestamp] = entry
@@ -79,6 +80,7 @@ def clean_counters(
             continue
 
         delta = octets - prior_octets
+        # Only a near-boundary transition supports treating a decrease as a single wrap.
         wrapped = delta < 0 and prior_octets >= modulus * 9 // 10 and octets <= modulus // 10
         if wrapped:
             delta += modulus

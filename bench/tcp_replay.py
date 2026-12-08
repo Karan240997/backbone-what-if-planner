@@ -79,6 +79,7 @@ async def observe(flows: list[Flow], cut: bool) -> dict[str, int]:
                         await forward.drain()
                 if forward is not None:
                     forward.write_eof()
+                    # Delay the source acknowledgement until the downstream receiver confirms EOF.
                     if await ack.readexactly(1) != b"K":
                         raise RuntimeError("Missing sink acknowledgement")
                 writer.write(b"K")
@@ -109,7 +110,7 @@ async def observe(flows: list[Flow], cut: bool) -> dict[str, int]:
 def predict(flows: list[Flow], cut: bool, policy: Policy) -> dict[str, float]:
     failure = Failure("branch-A-offline", disabled_sites=frozenset({"A"})) if cut else Failure("normal")
     routing = RoutingPlan(TOPOLOGY, failure, policy)
-    # Use a nominal one-second frame for unit conversion. This is a volume comparison.
+    # The planner takes rates. A fixed one-second window converts byte volume without using socket timings.
     demands = [
         Demand("S", "T", "replay", sum(f.size for f in flows if f.traffic_class == cls) * 8e-9, cls)
         for cls in ("bulk", "default")

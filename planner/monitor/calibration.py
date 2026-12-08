@@ -84,8 +84,7 @@ def demo_calibration() -> Calibration:
             }
         )
 
-    # The fixture's forwarding policy falls back to the surviving branch on a cut.
-    # Scored outage counters are again independent of the inputs to the solver.
+    # The outage fixture assumes traffic falls back to the surviving branch instead of retaining its pin.
     failure = Failure("east-fiber-cut", disabled_srlgs=frozenset(("east",)))
     replay = simulate(topology, unmatched, failure)
     outage_measurements = {"SIN-NRT": 0.0, "NRT-HKG": 0.0, "SIN-ICN": 159.4, "ICN-HKG": 160.6}
