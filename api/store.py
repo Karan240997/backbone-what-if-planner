@@ -126,6 +126,11 @@ class Store:
 
     @contextmanager
     def connect(self, *, write: bool = False) -> Iterator[Connection]:
+        """Scope commit or rollback to the caller's database operation.
+
+        SQLite reserves its writer slot before a read-modify-write sequence. PostgreSQL
+        callers lock individual rows where they need exclusive ownership.
+        """
         if self.database_url:
             with psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=5) as postgres:
                 yield Connection(postgres, self.backend)
@@ -157,6 +162,8 @@ class Store:
             conn.schema_lock()
             conn.executescript(SCHEMA.format(json_type=json_type, sequence_type=sequence_type))
             self.save_topology(conn, version, topology, parent_id=None)
+            # A worker can bootstrap an empty database. Only API startup moves an
+            # existing baseline to the topology shipped with this application version.
             on_conflict = (
                 "DO UPDATE SET base_version=excluded.base_version "
                 "WHERE scenarios.base_version<>excluded.base_version"
@@ -225,6 +232,12 @@ class Store:
         return _read_json(row["result"]) if row else None
 
     def save_run(self, conn: Connection, scenario_id: str, input_hash: str, result: dict) -> dict:
+        """Share result content by fingerprint and keep a run ID for each scenario.
+
+        Concurrent callers may finish the same calculation. The unique constraints
+        select a single stored result and run reference, and only the first insertion
+        records a run event in the scenario audit.
+        """
         conn.execute(
             "INSERT INTO run_cache VALUES (?, ?) ON CONFLICT (input_hash) DO NOTHING",
             (input_hash, conn.json(result)),

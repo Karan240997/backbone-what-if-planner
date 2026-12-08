@@ -174,12 +174,14 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
         return run
 
     def materialize(scenario_id: str):
+        """Read a branch and its immutable base, then apply that copy of the edits in memory."""
         with store.connect() as conn:
             scenario = get_scenario(conn, scenario_id)
             base = get_version(conn, scenario["base_version"])
         return scenario, edited_topology(base, scenario["edits"])
 
     def persist_run(scenario: dict, topology, inputs: dict) -> dict:
+        """Complete a synchronous caller's run, releasing the read connection during calculation."""
         data = topology_data(topology)
         version = version_id(data)
         provenance = provenance_for(topology, version, demands, config, inputs)
@@ -267,6 +269,8 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
         if scenario_id == "baseline":
             raise HTTPException(409, "Create a scenario branch before editing this topology.")
         with store.connect(write=True) as conn:
+            # Lock before merging so two editors' disjoint changes survive. Validation,
+            # the replacement edits and the audit entry share the same transaction.
             scenario = get_scenario(conn, scenario_id, for_update=True)
             base = get_version(conn, scenario["base_version"])
             edits = merge_edits(scenario["edits"], patch)
@@ -365,6 +369,8 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
             version = run["provenance"]["topology_version"]
             topology = topology_from_data(get_version(conn, version))
             saved_inputs = jobs.archived_inputs(conn, run["scenario_id"], run["provenance"]["input_hash"])
+        # Queued submissions archive the demand and configuration. A synchronous run
+        # without a matching archive can be replayed when today's fingerprint still matches.
         run_demands, run_config = saved_inputs or (demands, config)
         offset = run["horizon_months"] - 1 if month_offset is None else month_offset
         if episode_id is not None:
@@ -423,6 +429,8 @@ def create_app(db_path: Path | None = None, web_dist: Path | None = None) -> Fas
                 include={"source", "target", "service", "extra_gbps", "start_month"}
             ),
         }
+        # Both runs use the same materialized topology. The extra demand is the only
+        # changed input, so the response can attribute incremental risk to this request.
         baseline = persist_run(scenario, topology, inputs)
         current = persist_run(scenario, topology, requested)
         return {

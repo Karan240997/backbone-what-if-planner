@@ -97,6 +97,7 @@ def queue_stats(store: Store) -> tuple[dict[str, int], float]:
 def archived_inputs(
     conn: Connection, scenario_id: str, fingerprint: str
 ) -> tuple[tuple[Demand, ...], dict] | None:
+    """Recover a queued submission's demand and policy inputs for historical failure replay."""
     row = conn.execute(
         "SELECT payload FROM planning_jobs WHERE scenario_id=? AND input_hash=?",
         (scenario_id, fingerprint),
@@ -115,6 +116,11 @@ def enqueue(
     config: dict,
     inputs: dict,
 ) -> dict:
+    """Freeze the edited topology and its inputs together before returning the public job ID.
+
+    Repeating a submission finds the same row for this scenario and fingerprint.
+    A failed row can be queued again with a fresh attempt budget.
+    """
     data = topology_data(topology)
     version = "topo-" + stable_hash(data)
     provenance = provenance_for(topology, version, demands, config, inputs)
@@ -154,6 +160,11 @@ def _clock(store: Store) -> str:
 
 
 def claim(store: Store) -> dict | None:
+    """Lease one eligible row and commit before the worker starts computing.
+
+    Each claim gets a new token, including a replacement worker after an expiry.
+    The next worker to scan the queue also closes jobs whose last attempt expired.
+    """
     clock = _clock(store)
     lock = " FOR UPDATE SKIP LOCKED" if store.backend == "postgresql" else ""
     with store.connect(write=True) as conn:
@@ -183,11 +194,12 @@ def claim(store: Store) -> dict | None:
 
 
 class LostLease(Exception):
-    """A different worker is entitled to publish this job."""
+    """This attempt can no longer write progress or publish a result."""
 
 
 @contextmanager
 def _heartbeat(store: Store, job: dict):
+    """Renew ownership independently of how long a single simulation month takes."""
     stopped = Event()
     lost = Event()
 
@@ -218,10 +230,13 @@ def _heartbeat(store: Store, job: dict):
 
 
 def process_one(store: Store) -> bool:
+    """Reuse or compute a result for one claim and publish it under the same lease."""
     job = claim(store)
     if job is None:
         return False
     owner = (job["id"], job["owner"])
+    # A paused worker can resume after its lease has been reassigned. Every state-changing
+    # write from this attempt checks both the token and the database's current time.
     fence = f"id=? AND owner=? AND state='running' AND lease_until>{_clock(store)}"
     try:
         with _heartbeat(store, job) as lost:
@@ -258,7 +273,8 @@ def process_one(store: Store) -> bool:
                     provenance,
                     on_progress=progress,
                 )
-            # Acquire the job row before touching the run cache. Roll back both on failure.
+            # Taking the job row first prevents a stale owner from writing any part of a run.
+            # The success state, cache entry, run reference and audit event commit together.
             with store.connect(write=True) as conn:
                 changed = conn.execute(
                     f"UPDATE planning_jobs SET state='succeeded',progress=1,owner=NULL,lease_until=NULL,"

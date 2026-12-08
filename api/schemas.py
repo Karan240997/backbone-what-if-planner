@@ -72,6 +72,8 @@ class ScenarioEdits(Input):
 
 class PlanningOptions(Input):
     growth_case: Id = "expected"
+    # Omission selects the configured failure catalogue defaults. An empty list
+    # evaluates normal operation alone and is a distinct input to the run cache.
     failure_sets: list[Id] | None = Field(default=None, max_length=20)
     horizon_months: int | None = Field(default=None, ge=1, le=60)
     service_growth: dict[Id, AnnualRate] = Field(default_factory=dict, max_length=30)
@@ -93,6 +95,7 @@ class DemandRequest(RunInput):
     target: Id
     service: Id
     extra_gbps: PositiveNumber
+    # The assessment window can start before a service begins sending extra traffic.
     start_month: Month
     run_start_month: Month | None = None
 

@@ -91,6 +91,8 @@ def _service(text: str, services: dict, issues: dict, fields: dict) -> str:
 
 
 def _sites(text: str, topology: Topology, issues: dict, fields: dict) -> str:
+    # A branch may add a second site with the same city name. Keep every matching
+    # ID until the directed endpoints have been found and ambiguity can be reported.
     aliases: dict[str, set[str]] = defaultdict(set)
     for site in topology.sites:
         for alias in (site.id, site.name):
@@ -131,6 +133,11 @@ def _sites(text: str, topology: Topology, issues: dict, fields: dict) -> str:
 
 
 def parse_demand_request(request: ParseRequest, topology: Topology, config: dict) -> ParsedRequest:
+    """Produce a reviewable demand draft using the selected scenario's sites and horizon.
+
+    Resolving the text is a read-only operation. Simulation starts when the client
+    separately submits a confirmed DemandRequest.
+    """
     options = run_inputs(
         RunInput(
             **request.model_dump(exclude={"text", "scenario_id", "run_start_month"}),
