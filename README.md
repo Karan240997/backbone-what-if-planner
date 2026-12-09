@@ -10,7 +10,7 @@ If an undersea cable breaks, which surviving connection needs an upgrade, how la
 - **Stack.** Python, FastAPI, React, TypeScript, PostgreSQL or SQLite, Docker Compose and GitHub Actions.
 - **Author.** Sai Karan Kondapalli · [GitHub profile](https://github.com/Karan240997) · [Email](mailto:saikaran.k97@gmail.com)
 
-The browser lab lets you change the outage, month and installed capacity using saved snapshots. The full app runs new simulations, prepares quarterly circuit orders and evaluates incoming service requests. [See the decision in three pictures](docs/design.md)
+**Two ways to look.** The [Decision Lab](https://karan240997.github.io/backbone-what-if-planner/) opens in any browser and replays saved snapshots: change the outage, month and installed capacity. The full planner in the screenshots below runs on your own computer. It runs new simulations, edits the network, prepares quarterly circuit orders and evaluates service requests. [Setup takes about five minutes](#run-the-application). [See the decision in three pictures](docs/design.md)
 
 ## Worked example — a Pacific cable cut
 
@@ -29,15 +29,58 @@ The dashed lines show the 90% failure budgets. Under normal routing, the same di
 
 ## Run the application
 
-With Docker and its Compose plugin installed, run this from the downloaded or cloned repository. It starts PostgreSQL, an independent planning worker and a FastAPI service that also serves the React client.
+The full planner shown in the screenshots runs on your own computer. It is not hosted online. The [Decision Lab](https://karan240997.github.io/backbone-what-if-planner/) is the only part that opens in a browser without setup. Choose one option below. Both open the same workspace at http://127.0.0.1:8000.
 
-```bash
-docker compose up --build --detach --wait
-```
+### Option A: Python only (quickest)
 
-After the services report healthy, open [the local workspace](http://127.0.0.1:8000) or [the API reference](http://127.0.0.1:8000/docs). Use `docker compose down` to stop the stack and keep the database volume. A [local SQLite setup](docs/development.md#local-development) is available for development. For an offline copy of the browser lab, save [the Pacific decision lab](docs/Backbone_Decision_Lab.html) and open the HTML file in a browser. On GitHub use **Download raw file**. Start with the Pacific cable cut in December 2029 and switch from 400 to 800 Gbps.
+This option needs no Docker and no Node.js, because the built web app is already in the repository.
 
-![Planning workspace with the network map, failure controls and directional upgrade results](docs/screenshots/baseline.png)
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), the Python package manager. On macOS, run `brew install uv`. On any system with Python, `pip install uv` also works. uv downloads Python 3.12 if your computer doesn't have it.
+2. Download the project. Either click **Code → Download ZIP** at the top of this page and unzip it, or run:
+   ```bash
+   git clone https://github.com/Karan240997/backbone-what-if-planner.git
+   cd backbone-what-if-planner
+   ```
+3. In a terminal opened in the project folder, start the planner. The first start installs the pinned Python packages, which takes a minute or two.
+   ```bash
+   uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1 --port 8000
+   ```
+4. When the terminal shows `Uvicorn running on http://127.0.0.1:8000`, open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
+5. To stop, press **Ctrl+C** in the terminal. Saved runs stay in `.state/planner.sqlite3` in the project folder.
+
+### Option B: Docker (separate database and worker)
+
+This option runs PostgreSQL, an independent planning worker and the FastAPI service that serves the React app, as in production.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. Wait until it reports that Docker is running.
+2. Download the project as in Option A, step 2.
+3. In a terminal opened in the project folder, run the command below. The first build takes several minutes.
+   ```bash
+   docker compose up --build --detach --wait
+   ```
+4. Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The API reference is at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+5. To stop, run `docker compose down`. The database volume keeps your saved runs for next time.
+
+### First five minutes
+
+1. Open **Scenario examples** and select **Load cable outage →**. Then select **Run simulation**.
+2. Under **Capacity results → Upgrade plan**, find `PAC-SJC-ICN-F`, the San Jose → Seoul direction. Its order date is July 2026.
+3. Open **Scenario examples** again and select **Test capacity 400 → 800 Gbps**. Run it, then open **Capacity results → Baseline diff**. The peak falls from 168.6% to 84.3%.
+
+The [operator walkthrough](docs/using-the-planner.md) continues with service requests, the quarterly order report and telemetry.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| `uv: command not found` | Close the terminal, open a new one and try again. If it persists, reinstall uv. |
+| `address already in use` on port 8000 | Another program is using the port. Stop it, or start with `--port 8001` and open http://127.0.0.1:8001. Docker always uses port 8000. |
+| `Cannot connect to the Docker daemon` | Start Docker Desktop and wait until it reports that it is running. |
+| The browser shows an empty page | Wait until the terminal reports that the server is running, or until `docker compose` reports the services as healthy, then reload. |
+
+To work on the code itself, see [local development](docs/development.md#local-development). For an offline copy of the browser lab, save [the Pacific decision lab](docs/Backbone_Decision_Lab.html) with **Download raw file** and open it in a browser.
+
+![The full planner running locally: network map, failure controls and directional upgrade results](docs/screenshots/baseline.png)
 
 ## Follow a planning run
 
