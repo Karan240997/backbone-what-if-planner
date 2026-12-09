@@ -1,6 +1,6 @@
 # Backbone What-If Planner
 
-**[Try the Decision Lab in your browser (no install)](https://karan240997.github.io/backbone-what-if-planner/)** · [Run the full planner on your computer](#run-the-application) · [Take the 15-minute tour](#your-first-15-minutes-a-guided-tour) · [Glossary](#glossary)
+**[Open the live planner (no install)](https://backbone-what-if-planner.onrender.com)** · [Try the two-minute Decision Lab](https://karan240997.github.io/backbone-what-if-planner/) · [Run it on your computer](#run-the-application) · [Take the 15-minute tour](#your-first-15-minutes-a-guided-tour) · [Glossary](#glossary)
 
 A planning tool for a global network backbone. It answers one question that network capacity teams face every quarter:
 
@@ -11,7 +11,7 @@ You describe the network (sites and the circuits between them), how much traffic
 ## Contents
 
 1. [At a glance](#at-a-glance)
-2. [Two ways to look at the project](#two-ways-to-look-at-the-project)
+2. [Three ways to look at the project](#three-ways-to-look-at-the-project)
 3. [Run the application](#run-the-application) (step by step, about 5 minutes)
 4. [Your first 15 minutes: a guided tour](#your-first-15-minutes-a-guided-tour)
 5. [What each page in the app is for](#what-each-page-in-the-app-is-for)
@@ -32,20 +32,27 @@ You describe the network (sites and the circuits between them), how much traffic
 - **Stack.** Python 3.12, FastAPI, React and TypeScript, SQLite or PostgreSQL, Docker Compose, GitHub Actions.
 - **Author.** Sai Karan Kondapalli · [GitHub profile](https://github.com/Karan240997) · [Email](mailto:saikaran.k97@gmail.com)
 
-## Two ways to look at the project
+## Three ways to look at the project
 
-| | Decision Lab | Full planner |
-| --- | --- | --- |
-| **What it is** | One web page with saved results for the Pacific cable cut | The complete application, running on your own computer |
-| **Install needed?** | No. [Open it](https://karan240997.github.io/backbone-what-if-planner/) in any browser | Yes, about 5 minutes. See [Run the application](#run-the-application) |
-| **What you can do** | Switch between four saved conditions (normal operation or the cable cut, with 400 or 800 Gbps installed) and step through the 36 months | Run new simulations, change any circuit, choose which failures to test, check a new service request, export the quarterly order plan as CSV or PDF, explore forecasts and telemetry |
-| **Best for** | A two-minute look at the main decision | Trying your own "what if" questions |
+| | Live planner | Decision Lab | On your computer |
+| --- | --- | --- | --- |
+| **What it is** | The complete application, hosted online | One web page with saved results for the Pacific cable cut | The same complete application, running privately on your machine |
+| **Install needed?** | No. [Open it](https://backbone-what-if-planner.onrender.com) in any browser | No. [Open it](https://karan240997.github.io/backbone-what-if-planner/) in any browser | Yes, about 5 minutes. See [Run the application](#run-the-application) |
+| **What you can do** | Everything: run new simulations, change any circuit, choose which failures to test, check a new service request, export the quarterly order plan as CSV or PDF, explore forecasts and telemetry | Switch between four saved conditions (normal operation or the cable cut, with 400 or 800 Gbps installed) and step through the 36 months | Everything the live planner does, with your saved work kept between sessions |
+| **Best for** | Trying the planner right away | A two-minute look at the main decision | Longer use, or changing the code |
+
+**About the live planner.** It runs on a free hosting plan, so keep these points in mind:
+
+- **First visit can take up to a minute.** The server goes to sleep after about 15 minutes without visitors and wakes up on the next visit. After that, pages load normally.
+- **It is shared.** Everyone who opens the link uses the same copy. Your branches and runs get their own links, but other visitors could open them too.
+- **Saved work is temporary.** Branches and runs are cleared whenever the server restarts. The starting network and all the examples are always there.
+- **It has a small CPU share.** Each simulation takes about 10 seconds, as on a laptop. The optional **Include Holt-Winters and gradient boosting** forecast takes a minute or two the first time; after that it is cached.
 
 The Decision Lab is also in the repository as a single file, [docs/Backbone_Decision_Lab.html](docs/Backbone_Decision_Lab.html). To use it offline, open that link, click **Download raw file**, then double-click the downloaded file.
 
 ## Run the application
 
-The full planner is **not hosted online**. You run it on your own computer, and it opens in your web browser at `http://127.0.0.1:8000`. That address means "this computer". Nobody else can see your copy, and nothing you do is sent anywhere.
+You don't have to install anything to try the planner: the [live planner](https://backbone-what-if-planner.onrender.com) is the same application. Run it on your own computer when you want a private copy that keeps your saved work, or want to change the code. It then opens in your web browser at `http://127.0.0.1:8000`. That address means "this computer". Nobody else can see your copy, and nothing you do is sent anywhere.
 
 There are two ways to run it. **Option A is the one to choose if you are not sure.** It was tested on macOS (Apple silicon), where the first start took about one minute. The same commands are expected to work on Linux and Windows.
 
@@ -207,12 +214,13 @@ This runs three separate parts, as a production installation would: a PostgreSQL
 | `address already in use` or `error while attempting to bind on address` | Something else, often an earlier copy of the planner, is using port 8000 | Stop the other copy with **Ctrl + C**. Or change `--port 8000` to `--port 8001` and open `http://127.0.0.1:8001` |
 | The browser says **This site can't be reached** | The planner isn't running, or hasn't finished starting | Check the terminal shows `Uvicorn running on ...`, then reload the page |
 | A **Run simulation** button stays on *Waiting for a worker...* for more than a minute | The background worker isn't running | Option A: stop with **Ctrl + C** and start again. Option B: run `docker compose ps` and check that the worker container is running |
+| The live planner shows a blank or loading page for up to a minute | The free server is waking up after being idle | Wait, then reload the page |
 | `Cannot connect to the Docker daemon` | Docker Desktop is not running | Open Docker Desktop and wait until it reports that it is running |
 | The page looks cut off or squashed | The browser window is narrow | Widen the window, or use the menu button beside the page title to open the navigation |
 
 ## Your first 15 minutes: a guided tour
 
-Each step below lists exactly what to click and what you should see. All the numbers were checked against a fresh installation. Each example opens a new **branch**, an editable copy of the network, so you never change the original. To return to the original at any time, click **Open baseline** at the top right, or open `http://127.0.0.1:8000` again.
+Use the [live planner](https://backbone-what-if-planner.onrender.com) or your own copy; the steps are identical. Each step below lists exactly what to click and what you should see. All the numbers were checked against both the live planner and a fresh local installation. Each example opens a new **branch**, an editable copy of the network, so you never change the original. To return to the original at any time, click **Open baseline** at the top right, or open the planner's start page again.
 
 ### Tour 1. Read the starting screen (2 minutes)
 
@@ -266,7 +274,7 @@ Each step below lists exactly what to click and what you should see. All the num
 
 ### Tour 5. Get the order plan (2 minutes)
 
-1. Open `http://127.0.0.1:8000` to return to the original network.
+1. Open the planner's start page ([live](https://backbone-what-if-planner.onrender.com) or `http://127.0.0.1:8000`) to return to the original network.
 2. Under **Capacity results**, click the **Quarterly report** tab.
 3. Find **Physical circuit orders**. There is one purchase per circuit, and each purchase adds the same capacity in both directions:
 
