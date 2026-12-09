@@ -169,7 +169,7 @@ Every flow starts from **Scenario examples** in the left menu. Each card states 
 
 ![A simulation waiting for the background worker.](walkthrough/10-run-in-progress.png)
 
-**Step 3. Read the verdict.** The banner now adds **Evidence**: *SJC → ICN peaks at 168.6% against its 400 Gbps capacity. Recommended addition of 400 Gbps. Order by Jul 2026.* The four numbers show **2** overloaded links, **0 Gbps** stranded and **800 Gbps** of additions, for **1** tested outage.
+**Step 3. Read the verdict.** The banner now adds **Evidence**: *SJC → ICN peaks at 168.6% against its 400 Gbps capacity. Recommended addition of 400 Gbps. Order by Jul 2026.* The four numbers show **2** overloaded links, **0 Gbps** stranded and **800 Gbps** of additions, for **1** tested outage. The second overloaded link is Seattle → Tokyo itself: every run also checks normal operation, and with everything working that direction passes its 70% normal limit in August 2029.
 
 ![The cable outage results with the decision evidence and summary numbers.](walkthrough/11-outage-results.png)
 
@@ -196,7 +196,7 @@ Every destination is still reachable, so nothing is stranded. The problem is cap
 
 *Question: does doubling San Jose–Seoul to 800 Gbps solve it?*
 
-**Step 1.** In **Scenario examples → Routing cost or capacity**, click **Test capacity 400 → 800 Gbps**. To make the same change by hand, click **Edit topology** (or **Edit** on a selected circuit), set **Capacity (Gbps)** to 800, keep **Set capacity on both directions** ticked, and click **Save link edit**:
+**Step 1.** In **Scenario examples → Routing cost or capacity**, click **Test capacity 400 → 800 Gbps**. This example tests the full default set of failures (every single circuit and every shared-fiber cut), not only the Seattle–Tokyo cable. To make the same change by hand, click **Edit topology** (or **Edit** on a selected circuit), set **Capacity (Gbps)** to 800, keep **Set capacity on both directions** ticked, and click **Save link edit**:
 
 ![The Edit scenario topology dialog for the San Jose to Seoul direction.](walkthrough/14-edit-topology.png)
 
@@ -235,7 +235,7 @@ Click **Scenario examples → Load capacity and reachability test**, then **Run 
 
 ![The reachability test: 722.4 Gbps stranded in the worst case, a San Jose site failure.](walkthrough/17-reachability-test.png)
 
-Now **722.4 Gbps** is stranded. When a whole site such as San Jose fails, traffic that starts or ends there has no route at all. **Demand impact** lists the affected flows; *Unreachable* in the **Failure path** column means no path exists:
+In the worst case, the loss of the San Jose site, **722.4 Gbps** has no route. When a whole site fails, traffic that starts or ends there has no route at all. **Demand impact** lists the affected flows; *Unreachable* in the **Failure path** column means no path exists:
 
 ![Demand impact listing site pairs that become unreachable when a site fails.](walkthrough/18-stranded-pairs.png)
 
@@ -304,7 +304,7 @@ The **route-aware incident** connects operations with planning. During a 30-minu
 
 ![Calibration: a four-link example where a measured traffic split cuts the median error from 53.5% to 2.2%.](walkthrough/26-calibration.png)
 
-A model is only as good as its assumptions about how traffic splits across paths. This small four-link example (with its own sites, including Hong Kong) starts by splitting traffic equally between two paths, which gives **53.5%** median error against the reference rates. Using the observed flow counts (364 flows east, 136 west) cuts the error to **2.2%**. This is why real interface measurements are needed before using the plan for purchasing.
+A model is only as good as its assumptions about how traffic splits across paths. This small four-link example (with its own sites, including Hong Kong) starts by splitting traffic equally between two paths, which gives **53.5%** median error against the reference rates. Splitting by the example's flow counts instead (364 flows east, 136 west, standing in for measured flows) cuts the error to **2.2%**. This is why real interface measurements are needed before using the plan for purchasing.
 
 ### 3.4 Benchmarks
 
@@ -348,13 +348,13 @@ More detail: [Routing and sizing](routing-and-sizing.md) · [Application archite
 
 ```mermaid
 flowchart LR
-    GitHub["GitHub repository<br/>main branch"] -->|"push"| Render["Render build<br/>(Dockerfile)"]
+    GitHub["GitHub repository<br/>main branch"] -->|"deploy"| Render["Render build<br/>(Dockerfile)"]
     Render --> Container["One container:<br/>FastAPI + React app<br/>+ background worker"]
     Container --> SQLite[("SQLite file<br/>inside the container")]
     Visitor["Visitor's browser"] -->|"HTTPS"| Container
 ```
 
-The live planner runs the repository's own `Dockerfile` on Render's free plan. One container serves the web app and the API and runs the background worker, with a SQLite database file inside the container. Every merge to `main` redeploys it automatically. The same application can also run on a laptop with one command, or as separate PostgreSQL, worker and web containers with Docker Compose ([install guide](INSTALL.md)).
+The live planner runs the repository's own `Dockerfile` on Render's free plan. One container serves the web app and the API and runs the background worker, with a SQLite database file inside the container. Each deploy builds the current `main` branch. The same application can also run on a laptop with one command, or as separate PostgreSQL, worker and web containers with Docker Compose ([install guide](INSTALL.md)).
 
 ## Summary of every flow
 

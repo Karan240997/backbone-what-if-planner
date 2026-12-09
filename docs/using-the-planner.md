@@ -6,13 +6,13 @@ The planner answers three operational questions. What happens if a path fails? W
 
 ## 1. Open the scenario workspace
 
-From the project root, start the app and open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+Open the [live planner](https://backbone-what-if-planner.onrender.com), or start your own copy from the project root and open [http://127.0.0.1:8000](http://127.0.0.1:8000):
 
 ```bash
 uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-[Compose instructions](../README.md#run-the-application) cover the PostgreSQL and independent-worker setup. On a narrow screen, use the menu button beside the page title to open navigation.
+The [install guide](INSTALL.md) covers each step in detail, including the [Docker Compose setup](INSTALL.md#option-b-docker) with PostgreSQL and a separate worker. On a narrow screen, use the menu button beside the page title to open navigation.
 
 ![The scenario workspace with the baseline metrics, network map, simulation controls, and capacity results.](screenshots/baseline.png)
 
