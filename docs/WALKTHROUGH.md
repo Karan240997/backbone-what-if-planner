@@ -153,7 +153,7 @@ The **Quarterly report** is the hand-off to procurement. It states the assumptio
 
 ## Part 2. Decision flows
 
-Every flow starts from **Scenario examples** in the left menu. Each card states the question, the assumptions and how to read the decision, and has a button that loads it as a new branch.
+Flows A to E start from **Scenario examples** in the left menu; Flow F starts from **Request mode**. Each example card states the question, the assumptions and how to read the decision, and has a button that loads it as a new branch.
 
 ![The Scenario examples page with five ready-made studies.](walkthrough/08-scenario-examples.png)
 
@@ -275,6 +275,8 @@ The verdict is **Does not fit as requested**. No traffic is stranded, but four d
 | ICN → NRT | 149.9% | Apr 2027 | +300 Gbps |
 
 **Decision:** approving the request grows the upgrade plan from 900 Gbps to **2,400 Gbps** of directional additions (the summary numbers under the decision), and the two Pacific orders double from 400 to 800 Gbps each. Those orders would have to be committed before the service could launch.
+
+> The **Streaming launch** card on Scenario examples loads this same request, but tests only the Seattle–Tokyo cable instead of the default failure tests. Its totals are therefore smaller: **4** overloaded links and **2,300 Gbps** of additions, with the same verdict.
 
 ## Part 3. Supporting analysis
 
