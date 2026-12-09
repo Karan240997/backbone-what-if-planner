@@ -10,6 +10,8 @@ You describe the network (sites and the circuits between them), how much traffic
 
 ![The live planner after a Seattle to Tokyo cable cut: San Jose to Seoul carries 364.2 Gbps of normal traffic plus 310.1 Gbps shifted by the cut, 674.3 Gbps in total on a 400 Gbps connection.](docs/walkthrough/12-case-snapshot.png)
 
+*The live planner after a Seattle–Tokyo cable cut, December 2029: the surviving San Jose → Seoul connection would need to carry 674.3 Gbps on 400 Gbps of capacity.*
+
 ## Start here
 
 | If you want to… | Open | Time |
@@ -57,25 +59,11 @@ Suppose the Seattle → Tokyo cable is unavailable during the expected-growth st
 | Decision | Calculation from the simulation |
 | --- | --- |
 | How much capacity is required? | The failure limit is 90%. The end-of-horizon load requires **674.2922 ÷ 0.90 = 749.2 Gbps** of installed capacity. |
-| What would the change accomplish? | The forward direction drives one full-duplex increment, bringing installed capacity to **800 Gbps each way**. The reverse direction offers 241.4 Gbps under the same cut. Demand on that route is still 674.3 Gbps. Utilization falls from **168.6% to 84.3%**, leaving 45.7 Gbps to the policy limit. |
+| What would the change accomplish? | The forward direction drives one full-duplex increment, bringing installed capacity to **800 Gbps each way**. The forward direction still carries 674.3 Gbps, so utilization falls from **168.6% to 84.3%**, leaving 45.7 Gbps below the 720 Gbps policy limit. The reverse direction carries only 241.4 Gbps under the same cut and drives no purchase. |
 | When is the order due? | The first breach occurs in **July 2027**. The assumed 12-month subsea lead time gives an order date of **July 2026**, six months before the study begins. |
-| What remains elsewhere? | In the full default failure sweep, two other directions still require 500 Gbps combined after the edit. The quarterly report pairs directions by physical circuit and lists inventory that needs manual review. |
+| What remains elsewhere? | In the full default failure sweep, two other directions still require 500 Gbps combined after the edit. The quarterly report turns these directional needs into physical circuit orders. |
 
-The dashed lines show the 90% failure budgets. Under normal routing, the same direction first crosses its separate 70% budget of 280 Gbps in December 2028. Each point comes from the application's monthly snapshots. [The decision in three pictures](docs/design.md) · [Check both directions against the API](docs/routing-and-sizing.md#reproduce-the-pacific-cable-cut) · [Reproduce the figure](docs/development.md#regenerate-the-capacity-figure) · [Recorded walkthrough of the earlier interface](https://karan240997.github.io/backbone-what-if-planner/Backbone_Planner_Demo.mp4)
-
-## Run the application
-
-The [live planner](https://backbone-what-if-planner.onrender.com) needs no setup. To run your own private copy, which keeps your saved work, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run:
-
-```bash
-git clone https://github.com/Karan240997/backbone-what-if-planner.git
-cd backbone-what-if-planner
-uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
-
-When the terminal shows `Uvicorn running on http://127.0.0.1:8000`, open [http://127.0.0.1:8000](http://127.0.0.1:8000). To run it as separate database, worker and web containers instead, use `docker compose up --build --detach --wait`.
-
-**New to the terminal, or using Windows?** The [step-by-step install guide](docs/INSTALL.md) explains every step for macOS, Windows and Linux. It shows what the terminal should print, how to stop and restart the planner, and how to fix common errors.
+The dashed lines show the 90% failure budgets. Under normal routing, the same direction first crosses its separate 70% budget of 280 Gbps in December 2028. Each point comes from the application's monthly snapshots. [The decision in three pictures](docs/design.md) · [Check both directions against the API](docs/routing-and-sizing.md#reproduce-the-pacific-cable-cut) · [Reproduce the figure](docs/development.md#regenerate-the-capacity-figure)
 
 ## How a planning run works
 
@@ -116,6 +104,20 @@ Example rows and the limits of each source are in [Input files, example rows and
 - **Traffic density.** With 250 sites and 2,000 active directed pairs, a separate four-worker run on an Intel Xeon Platinum 8573C swept 681 named outages in **41.466 s** with fresh plans and **11.706 s** with reuse. Both implementations produced identical per-case summaries. [Dense workload](bench/dense-250.json)
 - **Repeatability.** The release record includes browser and API comparisons, independent PostgreSQL checks and recovery of a queued job across container recreation. [Verification record](docs/release-verification.md) · [Model assumptions](docs/model-card.md)
 - **Out of scope.** The routing study covers steady-state internal forwarding. Internet-edge exit policy, device convergence, queueing and packet loss need other inputs and models.
+
+## Run the application
+
+The [live planner](https://backbone-what-if-planner.onrender.com) needs no setup. To run your own private copy, which keeps your saved work, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run:
+
+```bash
+git clone https://github.com/Karan240997/backbone-what-if-planner.git
+cd backbone-what-if-planner
+uv run --locked --no-dev --extra analytics uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+When the terminal shows `Uvicorn running on http://127.0.0.1:8000`, open [http://127.0.0.1:8000](http://127.0.0.1:8000). To run it as separate database, worker and web containers instead, use `docker compose up --build --detach --wait`.
+
+**New to the terminal, or using Windows?** The [step-by-step install guide](docs/INSTALL.md) explains every step for macOS, Windows and Linux. It shows what the terminal should print, how to stop and restart the planner, and how to fix common errors.
 
 ## For developers
 

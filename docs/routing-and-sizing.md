@@ -4,7 +4,7 @@ Each planning run routes a monthly demand snapshot through normal operation and 
 
 ## Reproduce the Pacific cable cut
 
-PAC-1 joins Seattle and Tokyo. Cutting it removes both directions. Traffic can cross the Pacific on the surviving San Jose–Seoul circuit, PAC-2, which starts with 400 Gbps in each direction. With the [application running locally](../README.md#run-the-application), paste this into a shell with Python 3. It asks the API for the 36-month expected-growth study with normal operation and the PAC-1 cut, then reads the first and last months from that saved run.
+PAC-1 joins Seattle and Tokyo. Cutting it removes both directions. Traffic can cross the Pacific on the surviving San Jose–Seoul circuit, PAC-2, which starts with 400 Gbps in each direction. With the [application running locally](INSTALL.md), paste this into a shell with Python 3. To query the [live planner](https://backbone-what-if-planner.onrender.com) instead, change `api` to `https://backbone-what-if-planner.onrender.com/api/`. It asks the API for the 36-month expected-growth study with normal operation and the PAC-1 cut, then reads the first and last months from that saved run.
 
 ```bash
 python3 - <<'PY'

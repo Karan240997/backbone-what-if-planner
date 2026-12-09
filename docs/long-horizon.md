@@ -55,7 +55,3 @@ Content-Type: application/json
 ```
 
 To fit your own history, give `fit_long_forecast` one P95 demand observation per calendar month. [Forecast entry point](../planner/forecast/long_horizon.py)
-
-### Why the January projections start at different levels
-
-The declared January 2027 starting vector sums to **1,085.0 Gbps**. Across the 15 fitted histories, the last observed monthly P95s sum to **1,101.9 Gbps** in November 2026. The central projections sum to **1,177.4 Gbps** for December and **1,200.5 Gbps** for January. The generator uses the declared volumes as a scale for daily variation. The fitted model estimates a trend from those monthly percentiles; it does not force its January forecast back to the declared starting total.

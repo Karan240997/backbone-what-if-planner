@@ -39,11 +39,11 @@ A paused worker can resume after another worker has taken over. Its progress and
 
 ## Storage and deployment
 
-| Concern | Local launch | Docker Compose |
-| --- | --- | --- |
-| Process layout | `make demo` starts the API and an embedded worker thread by default. | The `planner` and `worker` services use the same image. The worker runs `python -m api.jobs` and the API sets `BACKBONE_EMBEDDED_WORKER=0`. |
-| Durable database | SQLite defaults to `.state/planner.sqlite3`. Set `BACKBONE_DB_PATH` to select another file. | `BACKBONE_DATABASE_URL` selects PostgreSQL. The default `db` service stores its data in the `planner-postgres` named volume. |
-| Concurrent access | WAL supports readers while a writer works. Write operations start with `BEGIN IMMEDIATE`. | Scenario edits take a row lock. Workers use `FOR UPDATE SKIP LOCKED` so available workers can claim different jobs. |
+| Concern | Local launch | Docker Compose | Live planner (Render) |
+| --- | --- | --- | --- |
+| Process layout | `uvicorn api.main:app` (or `make demo`) starts the API and an embedded worker thread by default. | The `planner` and `worker` services use the same image. The worker runs `python -m api.jobs` and the API sets `BACKBONE_EMBEDDED_WORKER=0`. | One container built from the repository's `Dockerfile` runs the API with its embedded worker thread. Each deploy builds the current `main` branch. |
+| Durable database | SQLite defaults to `.state/planner.sqlite3`. Set `BACKBONE_DB_PATH` to select another file. | `BACKBONE_DATABASE_URL` selects PostgreSQL. The default `db` service stores its data in the `planner-postgres` named volume. | SQLite at `/state/planner.sqlite3` inside the container. The free plan has no persistent disk, so saved runs reset when the service restarts or sleeps. |
+| Concurrent access | WAL supports readers while a writer works. Write operations start with `BEGIN IMMEDIATE`. | Scenario edits take a row lock. Workers use `FOR UPDATE SKIP LOCKED` so available workers can claim different jobs. | As for the local launch, with one instance. |
 
 `topology_versions` stores content-addressed graphs. `scenarios` references a base version and holds editable patches. `planning_jobs` stores submissions, lease ownership and completion status. `run_cache` stores the computed JSON once per input fingerprint, `runs` gives each scenario a stable reference to that content, and `audit_log` records the scenario's committed actions. [Store.connect](../api/store.py) · [Compose services](../docker-compose.yml) · [PostgreSQL lifecycle tests](../tests/test_postgres.py)
 

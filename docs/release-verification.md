@@ -16,7 +16,7 @@ The browser checked the full-duplex edit and CSV, PAC-1 service request, histori
 
 ## Reference application run
 
-The [reference source](https://github.com/Karan240997/backbone-what-if-planner/commit/a1681ded98e2a4c16256172c6214e4ee1c53afde), [container-readiness fix](https://github.com/Karan240997/backbone-what-if-planner/commit/dcf4f01c80602b4774a9d14259048f3363aee233) and [initial application import](https://github.com/Karan240997/backbone-what-if-planner/commit/23968119e2ee53b8f5205dbb23d892a68bb66eba) identify the corresponding revisions in the published history. The recorded archive hashes and workflow run IDs identify the original test inputs and executions.
+The [reference source](https://github.com/Karan240997/backbone-what-if-planner/commit/a1681ded98e2a4c16256172c6214e4ee1c53afde), [container-readiness fix](https://github.com/Karan240997/backbone-what-if-planner/commit/dcf4f01c80602b4774a9d14259048f3363aee233) and [initial application import](https://github.com/Karan240997/backbone-what-if-planner/commit/23968119e2ee53b8f5205dbb23d892a68bb66eba) identify the corresponding revisions in the published history. The recorded archive hashes identify the original test inputs.
 
 For the reference application run, three clean runs agreed on all 24 checked HTTP results, browser workflows and TCP replay. PostgreSQL passed 86 tests. Each SQLite run passed 83 and skipped the three PostgreSQL-specific tests. Hosted CI also built the Compose stack and verified that a queued job survived service recreation. [Three-run measurements](verification/reference-application.json) · [Latest CI](https://github.com/Karan240997/backbone-what-if-planner/actions/workflows/ci.yml)
 
@@ -78,6 +78,6 @@ Each full timing measurement uses four workers, 12 active origin–destination p
 
 ## Hosted Docker verification
 
-The first hosted run built the container image, made PostgreSQL healthy, and started the planner container. Its first readiness probe received a connection reset before the API was healthy. The readiness loop now retries transient socket errors, the CI workflow waits for container health at every startup and recreation, and a regression test injects the original connection reset. The archived workflow run ID is `47992041885`.
+The first hosted run built the container image, made PostgreSQL healthy, and started the planner container. Its first readiness probe received a connection reset before the API was healthy. The readiness loop now retries transient socket errors, the CI workflow waits for container health at every startup and recreation, and a regression test injects the original connection reset.
 
-The second hosted run passed 84 tests and the packaged TCP replay, built the image, ran the planner and PostgreSQL under Compose, and verified queue persistence through application recreation, completion by the separate worker, and saved-run recovery after restarting both processes. It also passed the planning workflow through Compose, matching all 24 stable native API results. The hosted run finished in 124 seconds. The archived workflow run ID is `47992430644`.
+The second hosted run passed 84 tests and the packaged TCP replay, built the image, ran the planner and PostgreSQL under Compose, and verified queue persistence through application recreation, completion by the separate worker, and saved-run recovery after restarting both processes. It also passed the planning workflow through Compose, matching all 24 stable native API results. The hosted run finished in 124 seconds.

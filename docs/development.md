@@ -93,7 +93,3 @@ Add a named entry under `failure_sets` in [the scenario file](../scenarios/demo.
 ```
 
 Select the new label under the failure assumptions for a new run, or use `python -m planner --failure-set pacific-atlantic-maintenance`. Old saved runs retain their original inputs and results.
-
-## Walkthrough recording
-
-The [published MP4](https://karan240997.github.io/backbone-what-if-planner/Backbone_Planner_Demo.mp4) records the earlier directional report. The current interactive lab and full app include the duplex circuit view. The screenshot renderer in [verification_video.py](../scripts/verification_video.py) creates captioned frames and a silent video; the archived MP4 also has a narration track.

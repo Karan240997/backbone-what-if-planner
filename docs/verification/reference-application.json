@@ -81,8 +81,7 @@
         "name": "Complete job",
         "conclusion": "success"
       }
-    ],
-    "original_workflow_run_id": 48009683206
+    ]
   },
   "three_clean_runs": {
     "source_sha256": "2fc3c72b276f2af1a5ca821474ac44501b4f85aa58df7d870383522b66f85993",
