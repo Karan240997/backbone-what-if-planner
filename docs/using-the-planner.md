@@ -1,5 +1,7 @@
 # Using the Backbone What-If Planner
 
+> You can follow these steps in the [live planner](https://backbone-what-if-planner.onrender.com) with no install. For the same flows with a screenshot at every step, see the [illustrated walkthrough](WALKTHROUGH.md).
+
 The planner answers three operational questions. What happens if a path fails? Would a capacity or routing change help? Can the network support a new service request under the required failures? Its 12-site inventory, circuit costs and starting service volumes are defined in [the scenario generator](../gen/demo.py). The public archive and lab measurements are available separately under **Public data evidence**.
 
 ## 1. Open the scenario workspace
